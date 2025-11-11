@@ -1,0 +1,2391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Supermercado - MultiTenant</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #64748b;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --dark-bg: #1e293b;
+            --light-bg: #f8fafc;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 450px;
+            width: 100%;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .auth-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .auth-logo i {
+            font-size: 60px;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .auth-logo h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--dark-bg);
+            margin-bottom: 5px;
+        }
+
+        .auth-logo p {
+            color: var(--secondary-color);
+            font-size: 14px;
+        }
+
+        .main-container {
+            display: none;
+            background: var(--light-bg);
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            background: var(--dark-bg);
+            min-height: 100vh;
+            padding: 0;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar-header {
+            padding: 25px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+        }
+
+        .sidebar-header h3 {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 20px 0;
+            margin: 0;
+        }
+
+        .sidebar-menu li {
+            margin: 5px 0;
+        }
+
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            color: #94a3b8;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-menu a:hover,
+        .sidebar-menu a.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            padding-left: 30px;
+        }
+
+        .sidebar-menu a i {
+            margin-right: 12px;
+            font-size: 20px;
+            width: 24px;
+        }
+
+        .navbar-top {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            padding: 15px 30px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .content-area {
+            padding: 30px;
+        }
+
+        .content-header {
+            margin-bottom: 30px;
+        }
+
+        .content-header h2 {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--dark-bg);
+            margin-bottom: 5px;
+        }
+
+        .content-header p {
+            color: var(--secondary-color);
+            margin: 0;
+        }
+
+        .stats-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .stats-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin-bottom: 15px;
+        }
+
+        .stats-icon.blue { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .stats-icon.green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; }
+        .stats-icon.orange { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; }
+        .stats-icon.red { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; }
+
+        .stats-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--dark-bg);
+            margin-bottom: 5px;
+        }
+
+        .stats-label {
+            color: var(--secondary-color);
+            font-size: 14px;
+        }
+
+        .data-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 30px;
+        }
+
+        .data-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--light-bg);
+        }
+
+        .data-card-header h3 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--dark-bg);
+            margin: 0;
+        }
+
+        .btn-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+
+        .table-responsive {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .table {
+            margin: 0;
+        }
+
+        .table thead {
+            background: var(--light-bg);
+        }
+
+        .table thead th {
+            font-weight: 600;
+            color: var(--dark-bg);
+            border: none;
+            padding: 15px;
+        }
+
+        .table tbody td {
+            padding: 15px;
+            vertical-align: middle;
+        }
+
+        .badge-status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .modal-content {
+            border-radius: 15px;
+            border: none;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .action-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0 3px;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .action-btn.edit {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .action-btn.delete {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .action-btn.view {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .search-bar {
+            position: relative;
+        }
+
+        .search-bar input {
+            padding-left: 40px;
+        }
+
+        .search-bar i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--secondary-color);
+        }
+
+        .pagination {
+            margin-top: 20px;
+        }
+
+        .page-link {
+            border-radius: 8px;
+            margin: 0 3px;
+            border: 1px solid #e2e8f0;
+            color: var(--primary-color);
+        }
+
+        .page-link:hover {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .page-item.active .page-link {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- Auth Container -->
+    <div id="authContainer" class="auth-container">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <i class="bi bi-cart-check-fill"></i>
+                <h1>SuperMarket System</h1>
+                <p>Sistema de Gerenciamento MultiTenant</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="loginEmail" required placeholder="seu@email.com">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Senha</label>
+                    <input type="password" class="form-control" id="loginPassword" required placeholder="••••••••">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Tenant (opcional)</label>
+                    <input type="text" class="form-control" id="loginTenant" placeholder="identificador-tenant">
+                </div>
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="rememberMe">
+                    <label class="form-check-label" for="rememberMe">Lembrar-me</label>
+                </div>
+                <button type="submit" class="btn btn-gradient w-100 mb-3">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Entrar
+                </button>
+                <div class="text-center">
+                    <a href="#" id="showRegister" class="text-decoration-none">Criar nova conta</a>
+                </div>
+            </form>
+
+            <!-- Register Form (Hidden) -->
+            <form id="registerForm" style="display: none;">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Nome</label>
+                        <input type="text" class="form-control" id="registerFirstName" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Sobrenome</label>
+                        <input type="text" class="form-control" id="registerLastName" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="registerEmail" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Senha</label>
+                    <input type="password" class="form-control" id="registerPassword" required minlength="6">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Confirmar Senha</label>
+                    <input type="password" class="form-control" id="registerConfirmPassword" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Tenant</label>
+                    <input type="text" class="form-control" id="registerTenant" placeholder="identificador-tenant">
+                </div>
+                <button type="submit" class="btn btn-gradient w-100 mb-3">
+                    <i class="bi bi-person-plus me-2"></i>Registrar
+                </button>
+                <div class="text-center">
+                    <a href="#" id="showLogin" class="text-decoration-none">Já tenho uma conta</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div id="mainContainer" class="main-container">
+        <div class="row g-0">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 sidebar">
+                <div class="sidebar-header">
+                    <i class="bi bi-cart-check-fill fs-3 mb-2"></i>
+                    <h3>SuperMarket</h3>
+                </div>
+                <ul class="sidebar-menu">
+                    <li><a href="#" class="menu-link active" data-section="dashboard"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+                    <li><a href="#" class="menu-link" data-section="produtos"><i class="bi bi-box-seam"></i> Produtos</a></li>
+                    <li><a href="#" class="menu-link" data-section="clientes"><i class="bi bi-people"></i> Clientes</a></li>
+                    <li><a href="#" class="menu-link" data-section="pedidos"><i class="bi bi-cart"></i> Pedidos</a></li>
+                    <li><a href="#" class="menu-link" data-section="tenants"><i class="bi bi-building"></i> Tenants</a></li>
+                    <li><a href="#" class="menu-link" data-section="usuarios"><i class="bi bi-person-badge"></i> Usuários</a></li>
+                    <li><a href="#" id="logoutBtn"><i class="bi bi-box-arrow-right"></i> Sair</a></li>
+                </ul>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-9 col-lg-10">
+                <!-- Top Navbar -->
+                <div class="navbar-top">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">Bem-vindo ao Sistema</h5>
+                        </div>
+                        <div class="user-info">
+                            <select class="form-select form-select-sm" id="tenantSelector" style="max-width: 200px;">
+                                <option value="">Selecione o Tenant</option>
+                            </select>
+                            <div class="user-avatar" id="userAvatar">U</div>
+                            <div>
+                                <div class="fw-bold" id="userName">Usuário</div>
+                                <small class="text-muted" id="userEmail">email@exemplo.com</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content Area -->
+                <div class="content-area">
+                    <!-- Dashboard Section -->
+                    <div id="dashboardSection" class="content-section">
+                        <div class="content-header">
+                            <h2>Dashboard</h2>
+                            <p>Visão geral do sistema</p>
+                        </div>
+
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <div class="stats-icon blue"><i class="bi bi-box-seam"></i></div>
+                                    <div class="stats-value" id="totalProdutos">0</div>
+                                    <div class="stats-label">Total de Produtos</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <div class="stats-icon green"><i class="bi bi-people"></i></div>
+                                    <div class="stats-value" id="totalClientes">0</div>
+                                    <div class="stats-label">Total de Clientes</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <div class="stats-icon orange"><i class="bi bi-cart"></i></div>
+                                    <div class="stats-value" id="totalPedidos">0</div>
+                                    <div class="stats-label">Total de Pedidos</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <div class="stats-icon red"><i class="bi bi-building"></i></div>
+                                    <div class="stats-value" id="totalTenants">0</div>
+                                    <div class="stats-label">Total de Tenants</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Produtos Section -->
+                    <div id="produtosSection" class="content-section" style="display: none;">
+                        <div class="content-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h2>Produtos</h2>
+                                    <p>Gerencie o catálogo de produtos</p>
+                                </div>
+                                <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#produtoModal">
+                                    <i class="bi bi-plus-lg me-2"></i>Novo Produto
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="data-card">
+                            <div class="data-card-header">
+                                <h3>Lista de Produtos</h3>
+                                <div class="search-bar">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" class="form-control" id="searchProduto" placeholder="Buscar produto...">
+                                </div>
+                            </div>
+                            <div class="loading-spinner" id="loadingProdutos">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Nome</th>
+                                            <th>Categoria</th>
+                                            <th>Preço</th>
+                                            <th>Estoque</th>
+                                            <th>Data Criação</th>
+                                            <th class="text-center">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="produtosTableBody">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted">Selecione um tenant para visualizar os produtos</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="produtosPageSize" class="form-label mb-0">Itens por página:</label>
+                                    <select class="form-select form-select-sm" id="produtosPageSize" style="width: auto;" onchange="loadProdutos(1, parseInt(this.value))">
+                                        <option value="1" selected>1</option>
+                                        <option value="5">5</option>
+                                        <option value="10">10</option>
+                                        <option value="15">15</option>
+                                        <option value="20">20</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div></div>
+                            </div>
+                            <nav id="produtosPagination"></nav>
+                        </div>
+                    </div>
+
+                    <!-- Clientes Section -->
+                    <div id="clientesSection" class="content-section" style="display: none;">
+                        <div class="content-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h2>Clientes</h2>
+                                    <p>Gerencie seus clientes</p>
+                                </div>
+                                <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#clienteModal">
+                                    <i class="bi bi-plus-lg me-2"></i>Novo Cliente
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="data-card">
+                            <div class="data-card-header">
+                                <h3>Lista de Clientes</h3>
+                                <div class="search-bar">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" class="form-control" id="searchCliente" placeholder="Buscar cliente...">
+                                </div>
+                            </div>
+                            <div class="loading-spinner" id="loadingClientes">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Nome</th>
+                                            <th>Email</th>
+                                            <th>CPF</th>
+                                            <th>Telefone</th>
+                                            <th class="text-center">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="clientesTableBody">
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">Selecione um tenant para visualizar os clientes</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="clientesPageSize" class="form-label mb-0">Itens por página:</label>
+                                    <select class="form-select form-select-sm" id="clientesPageSize" style="width: auto;" onchange="loadClientes(1, parseInt(this.value))">
+                                        <option value="1" selected>1</option>
+                                        <option value="5">5</option>
+                                        <option value="10">10</option>
+                                        <option value="15">15</option>
+                                        <option value="20">20</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div></div>
+                            </div>
+                            <nav id="clientesPagination"></nav>
+                        </div>
+                    </div>
+
+                    <!-- Pedidos Section -->
+                    <div id="pedidosSection" class="content-section" style="display: none;">
+                        <div class="content-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h2>Pedidos</h2>
+                                    <p>Gerencie os pedidos</p>
+                                </div>
+                                <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#pedidoModal">
+                                    <i class="bi bi-plus-lg me-2"></i>Novo Pedido
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="data-card">
+                            <div class="data-card-header">
+                                <h3>Lista de Pedidos</h3>
+                                <div class="search-bar">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" class="form-control" id="searchPedido" placeholder="Buscar pedido...">
+                                </div>
+                            </div>
+                            <div class="loading-spinner" id="loadingPedidos">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Cliente</th>
+                                            <th>Data</th>
+                                            <th>Total</th>
+                                            <th>Status</th>
+                                            <th class="text-center">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pedidosTableBody">
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">Selecione um tenant para visualizar os pedidos</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="pedidosPageSize" class="form-label mb-0">Itens por página:</label>
+                                    <select class="form-select form-select-sm" id="pedidosPageSize" style="width: auto;" onchange="loadPedidos(1, parseInt(this.value))">
+                                        <option value="1" selected>1</option>
+                                        <option value="5">5</option>
+                                        <option value="10">10</option>
+                                        <option value="15">15</option>
+                                        <option value="20">20</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div></div>
+                            </div>
+                            <nav id="pedidosPagination"></nav>
+                        </div>
+                    </div>
+
+                    <!-- Tenants Section -->
+                    <div id="tenantsSection" class="content-section" style="display: none;">
+                        <div class="content-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h2>Tenants</h2>
+                                    <p>Gerencie os tenants do sistema</p>
+                                </div>
+                                <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#tenantModal">
+                                    <i class="bi bi-plus-lg me-2"></i>Novo Tenant
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="data-card">
+                            <div class="data-card-header">
+                                <h3>Lista de Tenants</h3>
+                                <div class="search-bar">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" class="form-control" id="searchTenant" placeholder="Buscar tenant...">
+                                </div>
+                            </div>
+                            <div class="loading-spinner" id="loadingTenants">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Identificador</th>
+                                            <th>Nome</th>
+                                            <th>Schema</th>
+                                            <th>Status</th>
+                                            <th>Data Criação</th>
+                                            <th class="text-center">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tenantsTableBody">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted">Carregando tenants...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="tenantsPageSize" class="form-label mb-0">Itens por página:</label>
+                                    <select class="form-select form-select-sm" id="tenantsPageSize" style="width: auto;" onchange="loadTenantsTable(1, parseInt(this.value))">
+                                        <option value="1" selected>1</option>
+                                        <option value="5">5</option>
+                                        <option value="10">10</option>
+                                        <option value="15">15</option>
+                                        <option value="20">20</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div></div>
+                            </div>
+                            <nav id="tenantsPagination"></nav>
+                        </div>
+                    </div>
+
+                    <!-- Usuários Section -->
+                    <div id="usuariosSection" class="content-section" style="display: none;">
+                        <div class="content-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h2>Usuários</h2>
+                                    <p>Gerencie os usuários do sistema</p>
+                                </div>
+                                <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#usuarioModal">
+                                    <i class="bi bi-plus-lg me-2"></i>Novo Usuário
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="data-card">
+                            <div class="data-card-header">
+                                <h3>Lista de Usuários</h3>
+                                <div class="search-bar">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" class="form-control" id="searchUsuario" placeholder="Buscar usuário...">
+                                </div>
+                            </div>
+                            <div class="loading-spinner" id="loadingUsuarios">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Nome Completo</th>
+                                            <th>Email</th>
+                                            <th>Tenant</th>
+                                            <th>Roles</th>
+                                            <th>Status</th>
+                                            <th class="text-center">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="usuariosTableBody">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted">Carregando usuários...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="usuariosPageSize" class="form-label mb-0">Itens por página:</label>
+                                    <select class="form-select form-select-sm" id="usuariosPageSize" style="width: auto;" onchange="loadUsuarios(1, parseInt(this.value))">
+                                        <option value="1" selected>1</option>
+                                        <option value="5">5</option>
+                                        <option value="10">10</option>
+                                        <option value="15">15</option>
+                                        <option value="20">20</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div></div>
+                            </div>
+                            <nav id="usuariosPagination"></nav>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Produto -->
+    <div class="modal fade" id="produtoModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-box-seam me-2"></i>Adicionar Produto</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="produtoForm">
+                        <input type="hidden" id="produtoId">
+                        <div class="mb-3">
+                            <label class="form-label">Nome</label>
+                            <input type="text" class="form-control" id="produtoNome" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Descrição</label>
+                            <textarea class="form-control" id="produtoDescricao" rows="3" required></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Preço</label>
+                                <input type="number" class="form-control" id="produtoPreco" step="0.01" min="0.01" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Estoque</label>
+                                <input type="number" class="form-control" id="produtoEstoque" min="0" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Categoria</label>
+                            <input type="text" class="form-control" id="produtoCategoria" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-gradient" id="saveProdutoBtn">Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cliente -->
+    <div class="modal fade" id="clienteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-person-plus me-2"></i>Adicionar Cliente</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="clienteForm">
+                        <input type="hidden" id="clienteId">
+                        <div class="mb-3">
+                            <label class="form-label">Nome</label>
+                            <input type="text" class="form-control" id="clienteNome" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="clienteEmail" required>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">CPF</label>
+                                <input type="text" class="form-control" id="clienteCpf" required placeholder="000.000.000-00">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Telefone</label>
+                                <input type="text" class="form-control" id="clienteTelefone" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Endereço</label>
+                            <textarea class="form-control" id="clienteEndereco" rows="2" required></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-gradient" id="saveClienteBtn">Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pedido -->
+    <div class="modal fade" id="pedidoModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-cart-plus me-2"></i>Novo Pedido</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="pedidoForm">
+                        <div class="mb-3">
+                            <label class="form-label">Cliente</label>
+                            <select class="form-select" id="pedidoCliente" required>
+                                <option value="">Selecione um cliente</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Produtos</label>
+                            <div id="pedidoItens">
+                                <div class="row mb-2 pedido-item">
+                                    <div class="col-md-8">
+                                        <select class="form-select produto-select" required>
+                                            <option value="">Selecione um produto</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="number" class="form-control quantidade-input" placeholder="Qtd" min="1" required>
+                                    </div>
+                                    <div class="col-md-1">
+                                        <button type="button" class="btn btn-danger remove-item-btn" style="display: none;">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="addItemBtn">
+                                <i class="bi bi-plus-lg me-2"></i>Adicionar Item
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-gradient" id="savePedidoBtn">Criar Pedido</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tenant -->
+    <div class="modal fade" id="tenantModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-building me-2"></i>Novo Tenant</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="tenantForm">
+                        <div class="mb-3">
+                            <label class="form-label">Identificador</label>
+                            <input type="text" class="form-control" id="tenantIdentificador" required placeholder="ex: empresa-abc">
+                            <small class="text-muted">Use apenas letras minúsculas, números e hífen</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Nome</label>
+                            <input type="text" class="form-control" id="tenantNome" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-gradient" id="saveTenantBtn">Criar Tenant</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Usuário -->
+    <div class="modal fade" id="usuarioModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-person-plus me-2"></i>Novo Usuário</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="usuarioForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Nome</label>
+                                <input type="text" class="form-control" id="usuarioFirstName" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Sobrenome</label>
+                                <input type="text" class="form-control" id="usuarioLastName" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="usuarioEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Senha</label>
+                            <input type="password" class="form-control" id="usuarioPassword" required minlength="6">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Tenant</label>
+                            <select class="form-select" id="usuarioTenant">
+                                <option value="">Selecione um tenant (opcional)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="usuarioAtivo" checked>
+                            <label class="form-check-label" for="usuarioAtivo">Ativo</label>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-gradient" id="saveUsuarioBtn">Criar Usuário</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- jQuery -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <!-- Bootstrap JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Configuração da API
+        const API_BASE_URL = 'https://localhost:7196'; // ALTERE PARA A URL DA SUA API
+        let authToken = null;
+        let currentTenantId = null;
+        let currentUser = null;
+
+        // Utility Functions
+        function showAlert(message, type = 'success') {
+            const alertDiv = $(`
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `);
+            $('.content-area').prepend(alertDiv);
+            setTimeout(() => alertDiv.fadeOut(() => alertDiv.remove()), 5000);
+        }
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(value);
+        }
+
+        function formatDate(dateString) {
+            return new Date(dateString).toLocaleDateString('pt-BR');
+        }
+
+        function formatDateTime(dateString) {
+            return new Intl.DateTimeFormat('pt-BR', {
+                dateStyle: 'short',
+                timeStyle: 'short'
+            }).format(new Date(dateString));
+        }
+
+        function formatCPF(cpf) {
+            if (!cpf) return '';
+            const cleaned = cpf.replace(/\D/g, '');
+            if (cleaned.length !== 11) return cpf;
+            return cleaned.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+        }
+
+        function generatePagination(currentPage, pageSize, totalPages, hasNextPage, hasPreviousPage, loadFunction) {
+            if (totalPages <= 1) return '';
+
+            let paginationHtml = '<ul class="pagination justify-content-center">';
+
+            // Previous button
+            if (hasPreviousPage) {
+                paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="${loadFunction}(${currentPage - 1}, ${pageSize})">Anterior</a></li>`;
+            } else {
+                paginationHtml += '<li class="page-item disabled"><span class="page-link">Anterior</span></li>';
+            }
+
+            // Page numbers
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+
+            if (startPage > 1) {
+                paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="${loadFunction}(1, ${pageSize})">1</a></li>`;
+                if (startPage > 2) {
+                    paginationHtml += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+                }
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                if (i === currentPage) {
+                    paginationHtml += `<li class="page-item active"><span class="page-link">${i}</span></li>`;
+                } else {
+                    paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="${loadFunction}(${i}, ${pageSize})">${i}</a></li>`;
+                }
+            }
+
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    paginationHtml += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+                }
+                paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="${loadFunction}(${totalPages}, ${pageSize})">${totalPages}</a></li>`;
+            }
+
+            // Next button
+            if (hasNextPage) {
+                paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="${loadFunction}(${currentPage + 1}, ${pageSize})">Próximo</a></li>`;
+            } else {
+                paginationHtml += '<li class="page-item disabled"><span class="page-link">Próximo</span></li>';
+            }
+
+            paginationHtml += '</ul>';
+            return paginationHtml;
+        }
+
+        // API Calls
+        async function apiCall(endpoint, method = 'GET', data = null, requiresTenant = false) {
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+
+            if (authToken) {
+                headers['Authorization'] = `Bearer ${authToken}`;
+            }
+
+            // Enviar header X-Tenant-Id somente quando for um identificador válido
+            if (requiresTenant && typeof currentTenantId === 'string' && currentTenantId.trim() !== '' && currentTenantId !== 'undefined') {
+                headers['X-Tenant-Id'] = currentTenantId;
+            }
+
+            const options = {
+                method,
+                headers
+            };
+
+            if (data && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
+                options.body = JSON.stringify(data);
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
+                
+                if (!response.ok) {
+                    const error = await response.json().catch(() => ({ message: 'Erro na requisição' }));
+                    throw new Error(error.message || error.title || 'Erro na requisição');
+                }
+
+                if (response.status === 204) {
+                    return null;
+                }
+
+                return await response.json();
+            } catch (error) {
+                console.error('API Error:', error);
+                throw error;
+            }
+        }
+
+        // Auth Functions
+        async function login(email, password, tenantIdentifier = null, rememberMe = false) {
+            try {
+                const response = await apiCall('/api/auth/login', 'POST', {
+                    email,
+                    password,
+                    tenantIdentifier,
+                    rememberMe
+                });
+
+                if (response.success) {
+                    authToken = response.token;
+                    currentUser = response.user;
+                    
+                    if (rememberMe) {
+                        localStorage.setItem('authToken', authToken);
+                        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    } else {
+                        sessionStorage.setItem('authToken', authToken);
+                        sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    }
+
+                    showMainApp();
+                    loadUserData();
+
+                    // Garantir o seletor disponível
+                    const selector = $('#tenantSelector');
+
+                    if (tenantIdentifier) {
+                        currentTenantId = tenantIdentifier;
+                        if (typeof currentTenantId === 'string' && currentTenantId.trim() !== '' && currentTenantId !== 'undefined') {
+                            localStorage.setItem('currentTenantId', currentTenantId);
+                            sessionStorage.setItem('currentTenantId', currentTenantId);
+                        }
+
+                        selector.empty().append('<option value="">Selecione o Tenant</option>');
+                        selector.append(`<option value="${tenantIdentifier}">${tenantIdentifier}</option>`);
+                        selector.val(tenantIdentifier);
+                    }
+                    else {
+                        // Tentar restaurar a partir do storage
+                        const saved = localStorage.getItem('currentTenantId') || sessionStorage.getItem('currentTenantId');
+                        if (saved && typeof saved === 'string' && saved.trim() !== '' && saved !== 'undefined') {
+                            currentTenantId = saved;
+                        } else {
+                            const currentValue = selector.val();
+                            currentTenantId = (typeof currentValue === 'string' && currentValue.trim() !== '' && currentValue !== 'undefined') ? currentValue : null;
+                        }
+
+                        // Recarregar tenants (async) e garantir que o seletor seja populado
+                        await loadTenants();
+                        if (currentTenantId) {
+                            selector.val(currentTenantId);
+                        }
+                    }
+
+                    showAlert('Login realizado com sucesso!');
+                } else {
+                    throw new Error(response.message || 'Erro ao fazer login');
+                }
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        async function register(data) {
+            try {
+                const response = await apiCall('/api/auth/register', 'POST', data);
+
+                if (response.success) {
+                    showAlert('Cadastro realizado com sucesso! Faça login para continuar.', 'success');
+                    $('#showLogin').click();
+                } else {
+                    throw new Error(response.message || 'Erro ao fazer cadastro');
+                }
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        function logout() {
+            authToken = null;
+            currentUser = null;
+            currentTenantId = null;
+            localStorage.clear();
+            sessionStorage.clear();
+            showAuthContainer();
+            showAlert('Logout realizado com sucesso!', 'info');
+        }
+
+        function showAuthContainer() {
+            $('#authContainer').show();
+            $('#mainContainer').hide();
+        }
+
+        function showMainApp() {
+            $('#authContainer').hide();
+            $('#mainContainer').show();
+        }
+
+        function loadUserData() {
+            if (currentUser) {
+                $('#userName').text(`${currentUser.firstName} ${currentUser.lastName}`);
+                $('#userEmail').text(currentUser.email);
+                const initials = (currentUser.firstName[0] + currentUser.lastName[0]).toUpperCase();
+                $('#userAvatar').text(initials);
+            }
+        }
+
+        // Tenant Functions
+        async function loadTenants() {
+            try {
+                const allTenants = await apiCall('/api/Tenants');
+                const selector = $('#tenantSelector');
+                const currentValue = selector.val(); // Salvar seleção atual
+                selector.empty().append('<option value="">Selecione o Tenant</option>');
+
+                const tenants = allTenants.filter(tenant => tenant.ativo === true);
+                
+                // Popular select do tenant principal
+                tenants.forEach(tenant => {
+                    selector.append(`<option value="${tenant.identificador}">${tenant.nome}</option>`);
+                });
+
+                // Restaurar seleção anterior
+                selector.val(currentValue);
+                // Salvar apenas se for um valor válido
+                if (typeof currentValue === 'string' && currentValue.trim() !== '' && currentValue !== 'undefined') {
+                    localStorage.setItem('currentTenantId', currentValue);
+                    sessionStorage.setItem('currentTenantId', currentValue);
+                } else {
+                    localStorage.removeItem('currentTenantId');
+                    sessionStorage.removeItem('currentTenantId');
+                }
+
+                // Popular select do modal de usuário
+                const usuarioTenantSelect = $('#usuarioTenant');
+                usuarioTenantSelect.empty().append('<option value="">Selecione um tenant (opcional)</option>');
+                tenants.forEach(tenant => {
+                    usuarioTenantSelect.append(`<option value="${tenant.identificador}">${tenant.nome} (${tenant.identificador})</option>`);
+                });
+
+                $('#totalTenants').text(tenants.length);
+            } catch (error) {
+                console.error('Erro ao carregar tenants:', error);
+            }
+        }
+
+        async function loadTenantsTable(pageNumber = 1, pageSize = 5) {
+            $('#loadingTenants').show();
+            try {
+                const tenants = await apiCall('/api/Tenants');
+                const tbody = $('#tenantsTableBody');
+                tbody.empty();
+
+                if (tenants.length === 0) {
+                    tbody.append('<tr><td colspan="6" class="text-center text-muted">Nenhum tenant encontrado</td></tr>');
+                    $('#tenantsPagination').empty();
+                    return;
+                }
+
+                // Implementar paginação client-side
+                const startIndex = (pageNumber - 1) * pageSize;
+                const endIndex = startIndex + pageSize;
+                const paginatedTenants = tenants.slice(startIndex, endIndex);
+                const totalPages = Math.ceil(tenants.length / pageSize);
+
+                paginatedTenants.forEach(tenant => {
+                    const statusBadge = tenant.ativo 
+                        ? '<span class="badge-status badge-success">Ativo</span>'
+                        : '<span class="badge-status badge-danger">Inativo</span>';
+
+                    tbody.append(`
+                        <tr>
+                            <td>${tenant.identificador}</td>
+                            <td>${tenant.nome}</td>
+                            <td><code>${tenant.schemaName}</code></td>
+                            <td>${statusBadge}</td>
+                            <td>${formatDate(tenant.dataCriacao)}</td>
+                            <td class="text-center">
+                                <button class="action-btn ${tenant.ativo ? 'delete' : 'view'}" 
+                                        onclick="toggleTenantStatus('${tenant.id}', ${tenant.ativo})">
+                                    <i class="bi bi-${tenant.ativo ? 'x-circle' : 'check-circle'}"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+
+                // Update page size selector
+                $('#tenantsPageSize').val(pageSize);
+                
+                // Generate pagination
+                const paginationHtml = generatePagination(pageNumber, pageSize, totalPages, pageNumber < totalPages, pageNumber > 1, 'loadTenantsTable');
+                $('#tenantsPagination').html(paginationHtml);
+                
+            } catch (error) {
+                showAlert('Erro ao carregar tenants: ' + error.message, 'danger');
+            } finally {
+                $('#loadingTenants').hide();
+            }
+        }
+
+        async function createTenant(data) {
+            try {
+                await apiCall('/api/Tenants', 'POST', data);
+                showAlert('Tenant criado com sucesso!');
+                $('#tenantModal').modal('hide');
+                $('#tenantForm')[0].reset();
+                loadTenants();
+                loadTenantsTable();
+            } catch (error) {
+                showAlert('Erro ao criar tenant: ' + error.message, 'danger');
+            }
+        }
+
+        async function toggleTenantStatus(tenantId, isActive) {
+            const action = isActive ? 'desativar' : 'ativar';
+            try {
+                await apiCall(`/api/Tenants/${tenantId}/${action}`, 'PATCH');
+                showAlert(`Tenant ${action === 'desativar' ? 'desativado' : 'ativado'} com sucesso!`);
+                loadTenantsTable();
+            } catch (error) {
+                showAlert(`Erro ao ${action} tenant: ${error.message}`, 'danger');
+            }
+        }
+
+        // Produto Functions
+        async function loadProdutos(pageNumber = 1, pageSize = 5) {
+            if (!currentTenantId) {
+                $('#produtosTableBody').html('<tr><td colspan="6" class="text-center text-muted">Selecione um tenant</td></tr>');
+                return;
+            }
+
+            $('#loadingProdutos').show();
+            try {
+                const response = await apiCall(`/api/Produtos/paged?pageNumber=${pageNumber}&pageSize=${pageSize}`, 'GET', null, true);
+                const produtos = response.data;
+                const tbody = $('#produtosTableBody');
+                tbody.empty();
+
+                if (produtos.length === 0) {
+                    tbody.append('<tr><td colspan="6" class="text-center text-muted">Nenhum produto encontrado</td></tr>');
+                    $('#totalProdutos').text(0);
+                    $('#produtosPagination').empty();
+                    return;
+                }
+
+                produtos.forEach(produto => {
+                    tbody.append(`
+                        <tr>
+                            <td><strong>${produto.nome}</strong><br><small class="text-muted">${produto.descricao}</small></td>
+                            <td><span class="badge bg-primary">${produto.categoria}</span></td>
+                            <td><strong>${formatCurrency(produto.preco)}</strong></td>
+                            <td>
+                                <span class="badge-status ${produto.estoqueAtual > 10 ? 'badge-success' : produto.estoqueAtual > 0 ? 'badge-warning' : 'badge-danger'}">
+                                    ${produto.estoqueAtual} unidades
+                                </span>
+                            </td>
+                            <td>${formatDate(produto.dataCriacao)}</td>
+                            <td class="text-center">
+                                <button class="action-btn edit" onclick="editProduto('${produto.id}')">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="action-btn delete" onclick="deleteProduto('${produto.id}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+
+                $('#totalProdutos').text(response.totalCount);
+                
+                // Update page size selector
+                $('#produtosPageSize').val(response.pageSize);
+                
+                // Generate pagination
+                const paginationHtml = generatePagination(response.pageNumber, response.pageSize, response.totalPages, response.hasNextPage, response.hasPreviousPage, 'loadProdutos');
+                $('#produtosPagination').html(paginationHtml);
+                
+            } catch (error) {
+                showAlert('Erro ao carregar produtos: ' + error.message, 'danger');
+            } finally {
+                $('#loadingProdutos').hide();
+            }
+        }
+
+        async function saveProduto() {
+            const id = $('#produtoId').val();
+            const data = {
+                nome: $('#produtoNome').val(),
+                descricao: $('#produtoDescricao').val(),
+                preco: parseFloat($('#produtoPreco').val()),
+                estoqueAtual: parseInt($('#produtoEstoque').val()),
+                categoria: $('#produtoCategoria').val()
+            };
+
+            try {
+                if (id) {
+                    await apiCall(`/api/Produtos/${id}`, 'PUT', data, true);
+                    showAlert('Produto atualizado com sucesso!');
+                } else {
+                    await apiCall('/api/Produtos', 'POST', data, true);
+                    showAlert('Produto criado com sucesso!');
+                }
+                
+                $('#produtoModal').modal('hide');
+                $('#produtoForm')[0].reset();
+                $('#produtoId').val('');
+                loadProdutos();
+            } catch (error) {
+                showAlert('Erro ao salvar produto: ' + error.message, 'danger');
+            }
+        }
+
+        async function deleteProduto(id) {
+            if (!confirm('Deseja realmente excluir este produto?')) return;
+
+            try {
+                await apiCall(`/api/Produtos/${id}`, 'DELETE', null, true);
+                showAlert('Produto excluído com sucesso!');
+                loadProdutos();
+            } catch (error) {
+                showAlert('Erro ao excluir produto: ' + error.message, 'danger');
+            }
+        }
+
+        // Cliente Functions
+        async function loadClientes(pageNumber = 1, pageSize = 5) {
+            if (!currentTenantId) {
+                $('#clientesTableBody').html('<tr><td colspan="5" class="text-center text-muted">Selecione um tenant</td></tr>');
+                return;
+            }
+
+            $('#loadingClientes').show();
+            try {
+                const response = await apiCall(`/api/Clientes/paged?pageNumber=${pageNumber}&pageSize=${pageSize}`, 'GET', null, true);
+                const clientes = response.data;
+                const tbody = $('#clientesTableBody');
+                tbody.empty();
+
+                if (clientes.length === 0) {
+                    tbody.append('<tr><td colspan="5" class="text-center text-muted">Nenhum cliente encontrado</td></tr>');
+                    $('#totalClientes').text(0);
+                    $('#clientesPagination').empty();
+                    return;
+                }
+
+                clientes.forEach(cliente => {
+                    tbody.append(`
+                        <tr>
+                            <td><strong>${cliente.nome}</strong></td>
+                            <td>${cliente.email}</td>
+                            <td>${formatCPF(cliente.cpf)}</td>
+                            <td>${cliente.telefone}</td>
+                            <td class="text-center">
+                                <button class="action-btn view" onclick="viewCliente('${cliente.id}')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                <button class="action-btn edit" onclick="editCliente('${cliente.id}')">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="action-btn delete" onclick="deleteCliente('${cliente.id}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+
+                $('#totalClientes').text(response.totalCount);
+                
+                // Update page size selector
+                $('#clientesPageSize').val(response.pageSize);
+                
+                // Generate pagination
+                const paginationHtml = generatePagination(response.pageNumber, response.pageSize, response.totalPages, response.hasNextPage, response.hasPreviousPage, 'loadClientes');
+                $('#clientesPagination').html(paginationHtml);
+                
+                // Atualizar select de clientes no modal de pedido
+                const selectCliente = $('#pedidoCliente');
+                selectCliente.empty().append('<option value="">Selecione um cliente</option>');
+                clientes.forEach(cliente => {
+                    selectCliente.append(`<option value="${cliente.id}">${cliente.nome}</option>`);
+                });
+
+            } catch (error) {
+                showAlert('Erro ao carregar clientes: ' + error.message, 'danger');
+            } finally {
+                $('#loadingClientes').hide();
+            }
+        }
+
+        async function saveCliente() {
+            const id = $('#clienteId').val();
+            const data = {
+                nome: $('#clienteNome').val(),
+                email: $('#clienteEmail').val(),
+                cpf: $('#clienteCpf').val().replace(/\D/g, ''),
+                telefone: $('#clienteTelefone').val().replace(/\D/g, ''),
+                endereco: $('#clienteEndereco').val()
+            };
+
+            try {
+                if (id) {
+                    await apiCall(`/api/Clientes/${id}`, 'PUT', data, true);
+                    showAlert('Cliente atualizado com sucesso!');
+                } else {
+                    await apiCall('/api/Clientes', 'POST', data, true);
+                    showAlert('Cliente criado com sucesso!');
+                }
+                
+                $('#clienteModal').modal('hide');
+                $('#clienteForm')[0].reset();
+                $('#clienteId').val('');
+                loadClientes();
+            } catch (error) {
+                showAlert('Erro ao salvar cliente: ' + error.message, 'danger');
+            }
+        }
+
+        async function deleteCliente(id) {
+            if (!confirm('Deseja realmente excluir este cliente?')) return;
+
+            try {
+                await apiCall(`/api/Clientes/${id}`, 'DELETE', null, true);
+                showAlert('Cliente excluído com sucesso!');
+                loadClientes();
+            } catch (error) {
+                showAlert('Erro ao excluir cliente: ' + error.message, 'danger');
+            }
+        }
+
+        // Pedido Functions
+        async function loadPedidos(pageNumber = 1, pageSize = 5) {
+            if (!currentTenantId) {
+                $('#pedidosTableBody').html('<tr><td colspan="5" class="text-center text-muted">Selecione um tenant</td></tr>');
+                return;
+            }
+
+            $('#loadingPedidos').show();
+            try {
+                const response = await apiCall(`/api/Pedidos/paged?pageNumber=${pageNumber}&pageSize=${pageSize}`, 'GET', null, true);
+                const pedidos = response.data;
+                const tbody = $('#pedidosTableBody');
+                tbody.empty();
+
+                if (pedidos.length === 0) {
+                    tbody.append('<tr><td colspan="5" class="text-center text-muted">Nenhum pedido encontrado</td></tr>');
+                    $('#totalPedidos').text(0);
+                    $('#pedidosPagination').empty();
+                    return;
+                }
+
+                pedidos.forEach(pedido => {
+                    const statusMap = {
+                        'Pendente': 'badge-warning',
+                        'Processando': 'badge-primary',
+                        'Concluido': 'badge-success',
+                        'Cancelado': 'badge-danger'
+                    };
+
+                    tbody.append(`
+                        <tr>
+                            <td>${pedido.nomeCliente || 'Cliente N/A'}</td>
+                            <td>${formatDateTime(pedido.dataCriacao)}</td>
+                            <td><strong>${formatCurrency(pedido.valorTotal)}</strong></td>
+                            <td><span class="badge-status ${statusMap[pedido.status]}">${pedido.status}</span></td>
+                            <td class="text-center">
+                                <button class="action-btn view" onclick="viewPedido('${pedido.id}')">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+
+                $('#totalPedidos').text(response.totalCount);
+                
+                // Update page size selector
+                $('#pedidosPageSize').val(response.pageSize);
+                
+                // Generate pagination
+                const paginationHtml = generatePagination(response.pageNumber, response.pageSize, response.totalPages, response.hasNextPage, response.hasPreviousPage, 'loadPedidos');
+                $('#pedidosPagination').html(paginationHtml);
+                
+            } catch (error) {
+                showAlert('Erro ao carregar pedidos: ' + error.message, 'danger');
+            } finally {
+                $('#loadingPedidos').hide();
+            }
+        }
+
+        async function loadProdutosForPedido() {
+            if (!currentTenantId) return;
+
+            try {
+                const produtos = await apiCall('/api/Produtos', 'GET', null, true);
+                const selects = $('.produto-select');
+                
+                selects.each(function() {
+                    $(this).empty().append('<option value="">Selecione um produto</option>');
+                    produtos.forEach(produto => {
+                        $(this).append(`<option value="${produto.id}" data-preco="${produto.preco}">${produto.nome} - ${formatCurrency(produto.preco)}</option>`);
+                    });
+                });
+            } catch (error) {
+                console.error('Erro ao carregar produtos:', error);
+            }
+        }
+
+        async function savePedido() {
+            const clienteId = $('#pedidoCliente').val();
+            
+            if (!clienteId) {
+                showAlert('Selecione um cliente', 'warning');
+                return;
+            }
+
+            const itens = [];
+            $('.pedido-item').each(function() {
+                const produtoId = $(this).find('.produto-select').val();
+                const quantidade = parseInt($(this).find('.quantidade-input').val());
+                
+                if (produtoId && quantidade > 0) {
+                    itens.push({ produtoId, quantidade });
+                }
+            });
+
+            if (itens.length === 0) {
+                showAlert('Adicione pelo menos um produto ao pedido', 'warning');
+                return;
+            }
+
+            const data = {
+                clienteId,
+                itens
+            };
+
+            try {
+                await apiCall('/api/Pedidos', 'POST', data, true);
+                showAlert('Pedido criado com sucesso!');
+                $('#pedidoModal').modal('hide');
+                $('#pedidoForm')[0].reset();
+                // Reset items
+                $('#pedidoItens').html(`
+                    <div class="row mb-2 pedido-item">
+                        <div class="col-md-8">
+                            <select class="form-select produto-select" required>
+                                <option value="">Selecione um produto</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="number" class="form-control quantidade-input" placeholder="Qtd" min="1" required>
+                        </div>
+                        <div class="col-md-1">
+                            <button type="button" class="btn btn-danger remove-item-btn" style="display: none;">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `);
+                loadPedidos();
+            } catch (error) {
+                showAlert('Erro ao criar pedido: ' + error.message, 'danger');
+            }
+        }
+
+        // Usuário Functions
+        async function loadUsuarios(pageNumber = 1, pageSize = 5) {
+            $('#loadingUsuarios').show();
+            try {
+                const response = await apiCall(`/api/users/paged?pageNumber=${pageNumber}&pageSize=${pageSize}`, 'GET', null, true);
+                const usuarios = response.data;
+                const tbody = $('#usuariosTableBody');
+                tbody.empty();
+
+                if (usuarios.length === 0) {
+                    tbody.append('<tr><td colspan="6" class="text-center text-muted">Nenhum usuário encontrado</td></tr>');
+                    $('#usuariosPagination').empty();
+                    return;
+                }
+
+                usuarios.forEach(usuario => {
+                    const statusBadge = usuario.isActive 
+                        ? '<span class="badge-status badge-success">Ativo</span>'
+                        : '<span class="badge-status badge-danger">Inativo</span>';
+
+                    const roles = usuario.roles && usuario.roles.length > 0 
+                        ? usuario.roles.map(r => `<span class="badge bg-secondary me-1">${r}</span>`).join('')
+                        : '<span class="text-muted">Nenhuma</span>';
+
+                    tbody.append(`
+                        <tr>
+                            <td><strong>${usuario.fullName}</strong></td>
+                            <td>${usuario.email}</td>
+                            <td>${usuario.tenantName || '<span class="text-muted">N/A</span>'}</td>
+                            <td>${roles}</td>
+                            <td>${statusBadge}</td>
+                            <td class="text-center">
+                                <button class="action-btn ${usuario.isActive ? 'delete' : 'view'}" 
+                                        onclick="toggleUsuarioStatus('${usuario.id}', ${usuario.isActive})">
+                                    <i class="bi bi-${usuario.isActive ? 'x-circle' : 'check-circle'}"></i>
+                                </button>
+                                <button class="action-btn delete" onclick="deleteUsuario('${usuario.id}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+
+                // Update page size selector
+                $('#usuariosPageSize').val(response.pageSize);
+                
+                // Generate pagination
+                const paginationHtml = generatePagination(response.pageNumber, response.pageSize, response.totalPages, response.hasNextPage, response.hasPreviousPage, 'loadUsuarios');
+                $('#usuariosPagination').html(paginationHtml);
+            } catch (error) {
+                showAlert('Erro ao carregar usuários: ' + error.message, 'danger');
+            } finally {
+                $('#loadingUsuarios').hide();
+            }
+        }
+
+        async function saveUsuario() {
+            const data = {
+                firstName: $('#usuarioFirstName').val(),
+                lastName: $('#usuarioLastName').val(),
+                email: $('#usuarioEmail').val(),
+                password: $('#usuarioPassword').val(),
+                tenantIdentifier: $('#usuarioTenant').val() || null,
+                isActive: $('#usuarioAtivo').is(':checked')
+            };
+
+            try {
+                await apiCall('/api/users', 'POST', data);
+                showAlert('Usuário criado com sucesso!');
+                $('#usuarioModal').modal('hide');
+                $('#usuarioForm')[0].reset();
+                loadUsuarios();
+            } catch (error) {
+                showAlert('Erro ao criar usuário: ' + error.message, 'danger');
+            }
+        }
+
+        async function toggleUsuarioStatus(userId, isActive) {
+            const action = isActive ? 'deactivate' : 'activate';
+            try {
+                await apiCall(`/api/users/${userId}/${action}`, 'PUT');
+                showAlert(`Usuário ${action === 'deactivate' ? 'desativado' : 'ativado'} com sucesso!`);
+                loadUsuarios();
+            } catch (error) {
+                showAlert(`Erro ao ${action === 'deactivate' ? 'desativar' : 'ativar'} usuário: ${error.message}`, 'danger');
+            }
+        }
+
+        async function deleteUsuario(userId) {
+            if (!confirm('Deseja realmente excluir este usuário?')) return;
+
+            try {
+                await apiCall(`/api/users/${userId}`, 'DELETE');
+                showAlert('Usuário excluído com sucesso!');
+                loadUsuarios();
+            } catch (error) {
+                showAlert('Erro ao excluir usuário: ' + error.message, 'danger');
+            }
+        }
+
+        // Navigation
+        function switchSection(sectionName) {
+            // Hide all sections
+            $('.content-section').hide();
+            
+            // Remove active class from all menu links
+            $('.menu-link').removeClass('active');
+            
+            // Show selected section
+            $(`#${sectionName}Section`).show();
+            
+            // Add active class to clicked menu link
+            $(`.menu-link[data-section="${sectionName}"]`).addClass('active');
+
+            // Load data based on section
+            switch(sectionName) {
+                case 'dashboard':
+                    loadDashboard();
+                    break;
+                case 'produtos':
+                    loadProdutos();
+                    break;
+                case 'clientes':
+                    loadClientes();
+                    break;
+                case 'pedidos':
+                    loadPedidos();
+                    break;
+                case 'tenants':
+                    loadTenantsTable();
+                    break;
+                case 'usuarios':
+                    loadUsuarios();
+                    break;
+            }
+        }
+
+        async function loadDashboard() {
+            // Load all stats
+            loadTenants();
+            
+            if (currentTenantId) {
+                loadProdutos();
+                loadClientes();
+                loadPedidos();
+            }
+        }
+
+        // Event Handlers
+        $(document).ready(function() {
+            // Check if user is already logged in
+            const savedToken = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
+            const savedUser = localStorage.getItem('currentUser') || sessionStorage.getItem('currentUser');
+            const savedTenantId = localStorage.getItem('currentTenantId') || sessionStorage.getItem('currentTenantId');
+            
+            if (savedToken && savedUser) {
+                authToken = savedToken;
+                currentUser = JSON.parse(savedUser);
+                currentTenantId = savedTenantId; // Restaurar tenant selecionado
+                showMainApp();
+                loadUserData();
+                
+                // Carregar tenants primeiro, depois dashboard
+                loadTenants().then(() => {
+                    // Após carregar tenants, definir o seletor se houver tenant salvo
+                    if (currentTenantId) {
+                        $('#tenantSelector').val(currentTenantId);
+                    }
+                    // Agora carregar dashboard com tenant já definido
+                    loadDashboard();
+                });
+            }
+
+            // Login Form
+            $('#loginForm').on('submit', function(e) {
+                e.preventDefault();
+                const email = $('#loginEmail').val();
+                const password = $('#loginPassword').val();
+                const tenantIdentifier = $('#loginTenant').val() || null;
+                const rememberMe = $('#rememberMe').is(':checked');
+                
+                login(email, password, tenantIdentifier, rememberMe);
+            });
+
+            // Register Form
+            $('#registerForm').on('submit', function(e) {
+                e.preventDefault();
+                const password = $('#registerPassword').val();
+                const confirmPassword = $('#registerConfirmPassword').val();
+
+                if (password !== confirmPassword) {
+                    showAlert('As senhas não coincidem', 'danger');
+                    return;
+                }
+
+                const data = {
+                    email: $('#registerEmail').val(),
+                    password: password,
+                    confirmPassword: confirmPassword,
+                    firstName: $('#registerFirstName').val(),
+                    lastName: $('#registerLastName').val(),
+                    tenantIdentifier: $('#registerTenant').val() || null
+                };
+
+                register(data);
+            });
+
+            // Toggle between login and register
+            $('#showRegister').on('click', function(e) {
+                e.preventDefault();
+                $('#loginForm').hide();
+                $('#registerForm').show();
+            });
+
+            $('#showLogin').on('click', function(e) {
+                e.preventDefault();
+                $('#registerForm').hide();
+                $('#loginForm').show();
+            });
+
+            // Logout
+            $('#logoutBtn').on('click', function(e) {
+                e.preventDefault();
+                logout();
+            });
+
+            // Menu Navigation
+            $('.menu-link').on('click', function(e) {
+                e.preventDefault();
+                const section = $(this).data('section');
+                if (section) {
+                    switchSection(section);
+                }
+            });
+
+            // Tenant Selector
+            $('#tenantSelector').on('change', function() {
+                const selected = $(this).val();
+                
+                console.log('Tenant selecionado:', selected);
+
+                if (typeof selected === 'string' && selected.trim() !== '' && selected !== 'undefined') {
+                    currentTenantId = selected;
+                    localStorage.setItem('currentTenantId', currentTenantId);
+                    sessionStorage.setItem('currentTenantId', currentTenantId);
+                } else {
+                    currentTenantId = null;
+                    localStorage.removeItem('currentTenantId');
+                    sessionStorage.removeItem('currentTenantId');
+                }
+
+                if (currentTenantId) {
+                    // Reload current section data
+                    const activeSection = $('.menu-link.active').data('section');
+                    if (activeSection) {
+                        switchSection(activeSection);
+                    }
+                }
+            });
+
+            // Modal Events
+            $('#produtoModal').on('show.bs.modal', function() {
+                if (!currentTenantId) {
+                    showAlert('Selecione um tenant primeiro', 'warning');
+                    return false;
+                }
+            });
+
+            $('#clienteModal').on('show.bs.modal', function() {
+                if (!currentTenantId) {
+                    showAlert('Selecione um tenant primeiro', 'warning');
+                    return false;
+                }
+            });
+
+            $('#pedidoModal').on('show.bs.modal', function() {
+                if (!currentTenantId) {
+                    showAlert('Selecione um tenant primeiro', 'warning');
+                    return false;
+                }
+                loadProdutosForPedido();
+            });
+
+            // Save Buttons
+            $('#saveProdutoBtn').on('click', saveProduto);
+            $('#saveClienteBtn').on('click', saveCliente);
+            $('#savePedidoBtn').on('click', savePedido);
+            $('#saveTenantBtn').on('click', function() {
+                const data = {
+                    identificador: $('#tenantIdentificador').val(),
+                    nome: $('#tenantNome').val()
+                };
+                createTenant(data);
+            });
+            $('#saveUsuarioBtn').on('click', saveUsuario);
+
+            // Add Item to Pedido
+            $('#addItemBtn').on('click', function() {
+                const newItem = `
+                    <div class="row mb-2 pedido-item">
+                        <div class="col-md-8">
+                            <select class="form-select produto-select" required>
+                                <option value="">Selecione um produto</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="number" class="form-control quantidade-input" placeholder="Qtd" min="1" required>
+                        </div>
+                        <div class="col-md-1">
+                            <button type="button" class="btn btn-danger remove-item-btn">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                $('#pedidoItens').append(newItem);
+                loadProdutosForPedido();
+                
+                // Show remove button on all items if more than one
+                if ($('.pedido-item').length > 1) {
+                    $('.remove-item-btn').show();
+                }
+            });
+
+            // Remove Item from Pedido
+            $(document).on('click', '.remove-item-btn', function() {
+                $(this).closest('.pedido-item').remove();
+                
+                // Hide remove button if only one item left
+                if ($('.pedido-item').length === 1) {
+                    $('.remove-item-btn').hide();
+                }
+            });
+
+            // Search Functionality
+            $('#searchProduto').on('keyup', function() {
+                const searchTerm = $(this).val().toLowerCase();
+                $('#produtosTableBody tr').each(function() {
+                    const text = $(this).text().toLowerCase();
+                    $(this).toggle(text.indexOf(searchTerm) > -1);
+                });
+            });
+
+            $('#searchCliente').on('keyup', function() {
+                const searchTerm = $(this).val().toLowerCase();
+                $('#clientesTableBody tr').each(function() {
+                    const text = $(this).text().toLowerCase();
+                    $(this).toggle(text.indexOf(searchTerm) > -1);
+                });
+            });
+
+            $('#searchPedido').on('keyup', function() {
+                const searchTerm = $(this).val().toLowerCase();
+                $('#pedidosTableBody tr').each(function() {
+                    const text = $(this).text().toLowerCase();
+                    $(this).toggle(text.indexOf(searchTerm) > -1);
+                });
+            });
+
+            $('#searchUsuario').on('keyup', function() {
+                const searchTerm = $(this).val().toLowerCase();
+                $('#usuariosTableBody tr').each(function() {
+                    const text = $(this).text().toLowerCase();
+                    $(this).toggle(text.indexOf(searchTerm) > -1);
+                });
+            });
+
+            $('#searchTenant').on('keyup', function() {
+                const searchTerm = $(this).val().toLowerCase();
+                $('#tenantsTableBody tr').each(function() {
+                    const text = $(this).text().toLowerCase();
+                    $(this).toggle(text.indexOf(searchTerm) > -1);
+                });
+            });
+
+            // CPF Mask
+            $('#clienteCpf').on('input', function() {
+                let value = $(this).val().replace(/\D/g, '');
+                if (value.length <= 11) {
+                    value = value.replace(/(\d{3})(\d)/, '$1.$2');
+                    value = value.replace(/(\d{3})(\d)/, '$1.$2');
+                    value = value.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+                    $(this).val(value);
+                }
+            });
+
+            // Phone Mask
+            $('#clienteTelefone').on('input', function() {
+                let value = $(this).val().replace(/\D/g, '');
+                if (value.length <= 11) {
+                    value = value.replace(/(\d{2})(\d)/, '($1) $2');
+                    value = value.replace(/(\d{5})(\d)/, '$1-$2');
+                    $(this).val(value);
+                }
+            });
+        });
+
+        // Global Functions (called from HTML onclick)
+        window.editProduto = async function(id) {
+            try {
+                const produto = await apiCall(`/api/Produtos/${id}`, 'GET', null, true);
+                $('#produtoId').val(produto.id);
+                $('#produtoNome').val(produto.nome);
+                $('#produtoDescricao').val(produto.descricao);
+                $('#produtoPreco').val(produto.preco);
+                $('#produtoEstoque').val(produto.estoqueAtual);
+                $('#produtoCategoria').val(produto.categoria);
+                $('#produtoModal').modal('show');
+            } catch (error) {
+                showAlert('Erro ao carregar produto: ' + error.message, 'danger');
+            }
+        };
+
+        window.deleteProduto = deleteProduto;
+
+        window.editCliente = async function(id) {
+            try {
+                const cliente = await apiCall(`/api/Clientes/${id}`, 'GET', null, true);
+                $('#clienteId').val(cliente.id);
+                $('#clienteNome').val(cliente.nome);
+                $('#clienteEmail').val(cliente.email);
+                $('#clienteCpf').val(cliente.cpf);
+                $('#clienteTelefone').val(cliente.telefone);
+                $('#clienteEndereco').val(cliente.endereco);
+                $('#clienteModal').modal('show');
+            } catch (error) {
+                showAlert('Erro ao carregar cliente: ' + error.message, 'danger');
+            }
+        };
+
+        window.viewCliente = async function(id) {
+            try {
+                const cliente = await apiCall(`/api/Clientes/${id}`, 'GET', null, true);
+                const pedidos = await apiCall(`/api/Pedidos/cliente/${id}`, 'GET', null, true);
+
+                const info = `
+                    <div class="cliente-info">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6><i class="bi bi-person-circle me-2"></i>Informações Pessoais</h6>
+                                <p><strong>Nome:</strong> ${cliente.nome}</p>
+                                <p><strong>Email:</strong> ${cliente.email}</p>
+                                <p><strong>CPF:</strong> ${formatCPF(cliente.cpf)}</p>
+                                <p><strong>Telefone:</strong> ${cliente.telefone}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6><i class="bi bi-graph-up me-2"></i>Estatísticas</h6>
+                                <p><strong>Total de Pedidos:</strong> ${pedidos.length}</p>
+                                <p><strong>Data de Cadastro:</strong> ${formatDate(cliente.dataCriacao)}</p>
+                                <!-- <p><strong>Última Atualização:</strong> ${formatDate(cliente.dataAtualizacao)}</p> -->
+                            </div>
+                        </div>
+                        ${pedidos.length > 0 ? `
+                        <div class="mt-3">
+                            <h6><i class="bi bi-cart me-2"></i>Últimos Pedidos</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Data</th>
+                                            <th>Status</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${pedidos.slice(0, 5).map(pedido => `
+                                            <tr>
+                                                <td>${pedido.id}</td>
+                                                <td>${formatDate(pedido.dataCriacao)}</td>
+                                                <td><span class="badge bg-${pedido.status === 'Concluido' ? 'success' : pedido.status === 'Pendente' ? 'warning' : 'secondary'}">${pedido.status}</span></td>
+                                                <td>${formatCurrency(pedido.valorTotal)}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                                ${pedidos.length > 5 ? `<small class="text-muted">Mostrando os 5 pedidos mais recentes de ${pedidos.length} total</small>` : ''}
+                            </div>
+                        </div>
+                        ` : '<div class="mt-3"><p class="text-muted"><i class="bi bi-info-circle me-2"></i>Este cliente ainda não fez nenhum pedido.</p></div>'}
+                    </div>
+                `;
+
+                // Create modal to show client details
+                const modal = $(`
+                    <div class="modal fade" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title"><i class="bi bi-person-circle me-2"></i>${cliente.nome}</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">${info}</div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `);
+
+                $('body').append(modal);
+                modal.modal('show');
+                modal.on('hidden.bs.modal', function() {
+                    modal.remove();
+                });
+
+            } catch (error) {
+                showAlert('Erro ao carregar informações do cliente: ' + error.message, 'danger');
+            }
+        };
+
+        window.deleteCliente = deleteCliente;
+
+        window.viewPedido = async function(id) {
+            try {
+                const pedido = await apiCall(`/api/Pedidos/${id}`, 'GET', null, true);
+                
+                let itensHTML = '<ul>';
+                if (pedido.itens && pedido.itens.length > 0) {
+                    pedido.itens.forEach(item => {
+                        itensHTML += `<li>${item.nomeProduto || 'Produto'} - Qtd: ${item.quantidade} - ${formatCurrency(item.precoUnitario || 0)}</li>`;
+                    });
+                }
+                itensHTML += '</ul>';
+
+                const info = `
+                    <div class="alert alert-info">
+                        <h5>Detalhes do Pedido</h5>
+                        <p><strong>Cliente:</strong> ${pedido.nomeCliente || 'N/A'}</p>
+                        <p><strong>Data:</strong> ${formatDateTime(pedido.dataCriacao)}</p>
+                        <p><strong>Status:</strong> ${pedido.status}</p>
+                        <p><strong>Total:</strong> ${formatCurrency(pedido.valorTotal)}</p>
+                        <p><strong>Itens:</strong></p>
+                        ${itensHTML}
+                    </div>
+                `;
+
+                // Create a temporary modal to show details
+                const modal = $(`
+                    <div class="modal fade" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Pedido #${pedido.id}</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">${info}</div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `);
+
+                $('body').append(modal);
+                modal.modal('show');
+                modal.on('hidden.bs.modal', function() {
+                    modal.remove();
+                });
+
+            } catch (error) {
+                showAlert('Erro ao carregar pedido: ' + error.message, 'danger');
+            }
+        };
+
+        window.toggleTenantStatus = toggleTenantStatus;
+        window.toggleUsuarioStatus = toggleUsuarioStatus;
+        window.deleteUsuario = deleteUsuario;
+    </script>
+</body>
+</html>

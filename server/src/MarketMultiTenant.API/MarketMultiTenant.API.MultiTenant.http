@@ -1,0 +1,266 @@
+### MarketMultiTenant API - Testes de Autenticação Multi-Tenant
+### Base URL
+@baseUrl = http://localhost:5000/api
+@tenantA = {GUID-DO-TENANT-A}
+@tenantB = {GUID-DO-TENANT-B}
+
+### ===========================================
+### CENÁRIO 1: Admin Global
+### ===========================================
+
+### 1.1 - Registrar Admin Global
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "admin@global.com",
+  "password": "Admin@123456",
+  "confirmPassword": "Admin@123456",
+  "firstName": "Admin",
+  "lastName": "Global",
+  "role": "Admin"
+}
+
+### 1.2 - Login como Admin Global (sem tenant)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@global.com",
+  "password": "Admin@123456"
+}
+
+### Salvar o token do Admin Global
+@adminToken = {{login-admin.response.body.token}}
+
+### 1.3 - Obter informações do Admin Global
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{adminToken}}
+
+### 1.4 - Obter contexto do Admin Global
+GET {{baseUrl}}/auth/context
+Authorization: Bearer {{adminToken}}
+
+
+### ===========================================
+### CENÁRIO 2: Usuário Multi-Tenant
+### ===========================================
+
+### 2.1 - Registrar usuário no Tenant A (Manager)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "joao@email.com",
+  "password": "TenantA@123",
+  "confirmPassword": "TenantA@123",
+  "firstName": "João",
+  "lastName": "Silva",
+  "tenantIdentifier": "{{tenantA}}",
+  "role": "Manager"
+}
+
+### 2.2 - Adicionar mesmo usuário no Tenant B (Employee) com senha DIFERENTE
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "joao@email.com",
+  "password": "TenantB@456",
+  "confirmPassword": "TenantB@456",
+  "firstName": "João",
+  "lastName": "Silva",
+  "tenantIdentifier": "{{tenantB}}",
+  "role": "Employee"
+}
+
+### 2.3 - Login no Tenant A (senha específica do Tenant A)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "joao@email.com",
+  "password": "TenantA@123",
+  "tenantIdentifier": "{{tenantA}}"
+}
+
+### Salvar token do Tenant A
+@tokenTenantA = {{login-tenant-a.response.body.token}}
+
+### 2.4 - Login no Tenant B (senha diferente do Tenant A)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "joao@email.com",
+  "password": "TenantB@456",
+  "tenantIdentifier": "{{tenantB}}"
+}
+
+### Salvar token do Tenant B
+@tokenTenantB = {{login-tenant-b.response.body.token}}
+
+### 2.5 - Obter informações no contexto do Tenant A
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{tokenTenantA}}
+
+### 2.6 - Obter informações no contexto do Tenant B
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{tokenTenantB}}
+
+### 2.7 - Listar todos os tenants do usuário (usando token do Tenant A)
+GET {{baseUrl}}/auth/tenants
+Authorization: Bearer {{tokenTenantA}}
+
+### 2.8 - Obter contexto do Tenant A
+GET {{baseUrl}}/auth/context
+Authorization: Bearer {{tokenTenantA}}
+
+### 2.9 - Obter contexto do Tenant B
+GET {{baseUrl}}/auth/context
+Authorization: Bearer {{tokenTenantB}}
+
+
+### ===========================================
+### CENÁRIO 3: Usuários com Diferentes Roles
+### ===========================================
+
+### 3.1 - Registrar AdminTenant no Tenant A
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "admin-tenant-a@email.com",
+  "password": "AdminTenantA@123",
+  "confirmPassword": "AdminTenantA@123",
+  "firstName": "Admin",
+  "lastName": "TenantA",
+  "tenantIdentifier": "{{tenantA}}",
+  "role": "AdminTenant"
+}
+
+### 3.2 - Registrar Employee no Tenant A
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "employee@email.com",
+  "password": "Employee@123",
+  "confirmPassword": "Employee@123",
+  "firstName": "Employee",
+  "lastName": "TenantA",
+  "tenantIdentifier": "{{tenantA}}",
+  "role": "Employee"
+}
+
+### 3.3 - Registrar Customer no Tenant A
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "customer@email.com",
+  "password": "Customer@123",
+  "confirmPassword": "Customer@123",
+  "firstName": "Customer",
+  "lastName": "TenantA",
+  "tenantIdentifier": "{{tenantA}}",
+  "role": "Customer"
+}
+
+
+### ===========================================
+### CENÁRIO 4: Testes de Validação
+### ===========================================
+
+### 4.1 - ERRO: Tentar criar Admin com tenant (deve falhar)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "error-admin@email.com",
+  "password": "Error@123",
+  "confirmPassword": "Error@123",
+  "firstName": "Error",
+  "lastName": "Admin",
+  "tenantIdentifier": "{{tenantA}}",
+  "role": "Admin"
+}
+
+### 4.2 - ERRO: Tentar criar Manager sem tenant (deve falhar)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "error-manager@email.com",
+  "password": "Error@123",
+  "confirmPassword": "Error@123",
+  "firstName": "Error",
+  "lastName": "Manager",
+  "role": "Manager"
+}
+
+### 4.3 - ERRO: Login com senha errada no Tenant A
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "joao@email.com",
+  "password": "SenhaErrada@123",
+  "tenantIdentifier": "{{tenantA}}"
+}
+
+### 4.4 - ERRO: Usar senha do Tenant A para logar no Tenant B (deve falhar)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "joao@email.com",
+  "password": "TenantA@123",
+  "tenantIdentifier": "{{tenantB}}"
+}
+
+### 4.5 - ERRO: Login sem tenant quando usuário não é Admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "joao@email.com",
+  "password": "TenantA@123"
+}
+
+
+### ===========================================
+### CENÁRIO 5: Validação de Token
+### ===========================================
+
+### 5.1 - Validar token do Tenant A
+GET {{baseUrl}}/auth/validate-token
+Authorization: Bearer {{tokenTenantA}}
+
+### 5.2 - Validar token do Admin
+GET {{baseUrl}}/auth/validate-token
+Authorization: Bearer {{adminToken}}
+
+
+### ===========================================
+### CENÁRIO 6: Logout
+### ===========================================
+
+### 6.1 - Logout do Tenant A
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{tokenTenantA}}
+
+### 6.2 - Logout do Admin
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{adminToken}}
+
+
+### ===========================================
+### NOTAS IMPORTANTES
+### ===========================================
+# 1. Substitua {{tenantA}} e {{tenantB}} pelos GUIDs reais dos tenants
+# 2. Cada tenant requer sua própria senha
+# 3. Admin global não deve ter tenantIdentifier no login
+# 4. Roles de tenant DEVEM ter tenantIdentifier
+# 5. O mesmo email pode ter múltiplas senhas (uma por tenant)
+# 6. Tokens JWT contêm informações do contexto (tenant + role)

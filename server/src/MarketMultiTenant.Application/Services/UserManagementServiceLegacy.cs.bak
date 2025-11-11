@@ -1,0 +1,366 @@
+using MarketMultiTenant.Application.DTOs.Auth;
+using MarketMultiTenant.Domain.Entities;
+using MarketMultiTenant.Domain.Repositories;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace MarketMultiTenant.Application.Services
+{
+    public class UserManagementService : IUserManagementService
+    {
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly RoleManager<ApplicationRole> _roleManager;
+        private readonly ITenantRepository _tenantRepository;
+
+        public UserManagementService(
+            UserManager<ApplicationUser> userManager,
+            RoleManager<ApplicationRole> roleManager,
+            ITenantRepository tenantRepository)
+        {
+            _userManager = userManager;
+            _roleManager = roleManager;
+            _tenantRepository = tenantRepository;
+        }
+
+        public async Task<IEnumerable<UserListDto>> GetAllUsersAsync()
+        {
+            var users = await _userManager.Users
+                .Include(u => u.Tenant)
+                .ToListAsync();
+
+            var result = new List<UserListDto>();
+
+            foreach (var user in users)
+            {
+                var roles = await _userManager.GetRolesAsync(user);
+                result.Add(new UserListDto
+                {
+                    Id = user.Id,
+                    Identifier = user.Identifier,
+                    Email = user.Email!,
+                    FirstName = user.FirstName ?? string.Empty,
+                    LastName = user.LastName ?? string.Empty,
+                    FullName = user.FullName,
+                    IsActive = user.IsActive,
+                    CreatedAt = user.CreatedAt,
+                    Roles = roles.ToList(),
+                    TenantIdentifier = user.Tenant?.Identificador,
+                    TenantName = user.Tenant?.Nome
+                });
+            }
+
+            return result;
+        }
+
+        public async Task<UserListDto?> GetUserByIdAsync(long userId)
+        {
+            var user = await _userManager.Users
+                .Include(u => u.Tenant)
+                .FirstOrDefaultAsync(u => u.Id == userId);
+
+            if (user == null)
+                return null;
+
+            var roles = await _userManager.GetRolesAsync(user);
+
+            return new UserListDto
+            {
+                Id = user.Id,
+                Identifier = user.Identifier,
+                Email = user.Email!,
+                FirstName = user.FirstName ?? string.Empty,
+                LastName = user.LastName ?? string.Empty,
+                FullName = user.FullName,
+                IsActive = user.IsActive,
+                CreatedAt = user.CreatedAt,
+                Roles = roles.ToList(),
+                TenantIdentifier = user.Tenant?.Identificador,
+                TenantName = user.Tenant?.Nome
+            };
+        }
+
+        public async Task<UserListDto?> GetUserByIdentifierAsync(Guid userId)
+        {
+            var user = await _userManager.Users
+                .Include(u => u.Tenant)
+                .FirstOrDefaultAsync(u => u.Identifier == userId);
+
+            if (user == null)
+                return null;
+
+            var roles = await _userManager.GetRolesAsync(user);
+
+            return new UserListDto
+            {
+                Id = user.Id,
+                Identifier = user.Identifier,
+                Email = user.Email!,
+                FirstName = user.FirstName ?? string.Empty,
+                LastName = user.LastName ?? string.Empty,
+                FullName = user.FullName,
+                IsActive = user.IsActive,
+                CreatedAt = user.CreatedAt,
+                Roles = roles.ToList(),
+                TenantIdentifier = user.Tenant?.Identificador,
+                TenantName = user.Tenant?.Nome
+            };
+        }
+
+        public async Task<UserListDto?> CreateUserAsync(CreateUserRequestDto request)
+        {
+            // Verificar se o email já existe
+            var existingUser = await _userManager.FindByEmailAsync(request.Email);
+            if (existingUser != null)
+                return null;
+
+            // Buscar tenant se especificado
+            Tenant? tenant = null;
+            if (!string.IsNullOrEmpty(request.TenantIdentifier))
+            {
+                if (!Guid.TryParse(request.TenantIdentifier, out var tenantGuid))
+                    return null;
+
+                tenant = await _tenantRepository.GetByIdentifierAsync(tenantGuid);
+                if (tenant == null)
+                    return null;
+            }
+
+            // Criar novo usuário
+            var user = new ApplicationUser
+            {
+                UserName = request.Email,
+                Email = request.Email,
+                FirstName = request.FirstName,
+                LastName = request.LastName,
+                TenantId = tenant?.Id,
+                IsActive = request.IsActive,
+                Identifier = Guid.NewGuid()
+            };
+
+            var result = await _userManager.CreateAsync(user, request.Password);
+            if (!result.Succeeded)
+                return null;
+
+            // Atribuir roles
+            if (request.Roles.Any())
+            {
+                var roleResult = await _userManager.AddToRolesAsync(user, request.Roles);
+                if (!roleResult.Succeeded)
+                    return null;
+            }
+
+            return await GetUserByIdAsync(user.Id);
+        }
+
+        public async Task<UserListDto?> UpdateUserAsync(long userId, UpdateUserRequestDto request)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null)
+                return null;
+
+            // Verificar se o email já existe em outro usuário
+            var existingUser = await _userManager.FindByEmailAsync(request.Email);
+            if (existingUser != null && existingUser.Id != userId)
+                return null;
+
+            // Buscar tenant se especificado
+            Tenant? tenant = null;
+            if (!string.IsNullOrEmpty(request.TenantIdentifier))
+            {
+                if (!Guid.TryParse(request.TenantIdentifier, out var tenantGuid))
+                    return null;
+
+                tenant = await _tenantRepository.GetByIdentifierAsync(tenantGuid);
+                if (tenant == null)
+                    return null;
+            }
+
+            // Atualizar dados do usuário
+            user.UserName = request.Email;
+            user.Email = request.Email;
+            user.FirstName = request.FirstName;
+            user.LastName = request.LastName;
+            user.TenantId = tenant?.Id;
+            user.IsActive = request.IsActive;
+            user.UpdatedAt = DateTime.UtcNow;
+
+            var updateResult = await _userManager.UpdateAsync(user);
+            if (!updateResult.Succeeded)
+                return null;
+
+            // Atualizar roles
+            var currentRoles = await _userManager.GetRolesAsync(user);
+            var rolesToRemove = currentRoles.Except(request.Roles).ToList();
+            var rolesToAdd = request.Roles.Except(currentRoles).ToList();
+
+            if (rolesToRemove.Any())
+            {
+                var removeResult = await _userManager.RemoveFromRolesAsync(user, rolesToRemove);
+                if (!removeResult.Succeeded)
+                    return null;
+            }
+
+            if (rolesToAdd.Any())
+            {
+                var addResult = await _userManager.AddToRolesAsync(user, rolesToAdd);
+                if (!addResult.Succeeded)
+                    return null;
+            }
+
+            return await GetUserByIdAsync(user.Id);
+        }
+
+        public async Task<bool> DeleteUserAsync(long userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null)
+                return false;
+
+            var result = await _userManager.DeleteAsync(user);
+            return result.Succeeded;
+        }
+
+        public async Task<bool> ActivateUserAsync(long userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null)
+                return false;
+
+            user.IsActive = true;
+            user.UpdatedAt = DateTime.UtcNow;
+
+            var result = await _userManager.UpdateAsync(user);
+            return result.Succeeded;
+        }
+
+        public async Task<bool> DeactivateUserAsync(long userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null)
+                return false;
+
+            user.IsActive = false;
+            user.UpdatedAt = DateTime.UtcNow;
+
+            var result = await _userManager.UpdateAsync(user);
+            return result.Succeeded;
+        }
+
+        public async Task<bool> AssignRoleToUserAsync(AssignRoleRequestDto request)
+        {
+            var user = await _userManager.FindByIdAsync(request.UserId.ToString());
+            if (user == null)
+                return false;
+
+            var roleExists = await _roleManager.RoleExistsAsync(request.RoleName);
+            if (!roleExists)
+                return false;
+
+            var result = await _userManager.AddToRoleAsync(user, request.RoleName);
+            return result.Succeeded;
+        }
+
+        public async Task<bool> RemoveRoleFromUserAsync(RemoveRoleRequestDto request)
+        {
+            var user = await _userManager.FindByIdAsync(request.UserId.ToString());
+            if (user == null)
+                return false;
+
+            var result = await _userManager.RemoveFromRoleAsync(user, request.RoleName);
+            return result.Succeeded;
+        }
+
+        public async Task<IEnumerable<string>> GetAllRolesAsync()
+        {
+            return await _roleManager.Roles
+                .Where(r => r.IsActive)
+                .Select(r => r.Name!)
+                .ToListAsync();
+        }
+
+        public async Task<bool> CreateRoleAsync(string roleName, string? description = null)
+        {
+            if (await _roleManager.RoleExistsAsync(roleName))
+                return false;
+
+            var role = new ApplicationRole
+            {
+                Name = roleName,
+                Description = description,
+                Identifier = Guid.NewGuid()
+            };
+
+            var result = await _roleManager.CreateAsync(role);
+            return result.Succeeded;
+        }
+
+        public async Task<IEnumerable<UserListDto>> GetUsersByTenantAsync(string tenantIdentifier)
+        {
+            if (string.IsNullOrEmpty(tenantIdentifier))
+                return new List<UserListDto>();
+
+            var users = await _userManager.Users
+                .Include(u => u.Tenant)
+                .Where(u => u.Tenant != null && u.Tenant.Identificador == tenantIdentifier)
+                .ToListAsync();
+
+            var result = new List<UserListDto>();
+
+            foreach (var user in users)
+            {
+                var roles = await _userManager.GetRolesAsync(user);
+                result.Add(new UserListDto
+                {
+                    Id = user.Id,
+                    Identifier = user.Identifier,
+                    Email = user.Email!,
+                    FirstName = user.FirstName ?? string.Empty,
+                    LastName = user.LastName ?? string.Empty,
+                    FullName = user.FullName,
+                    IsActive = user.IsActive,
+                    CreatedAt = user.CreatedAt,
+                    Roles = roles.ToList(),
+                    TenantIdentifier = user.Tenant?.Identificador,
+                    TenantName = user.Tenant?.Nome
+                });
+            }
+
+            return result;
+        }
+
+        public async Task<(IEnumerable<UserListDto> Items, int TotalCount)> GetPagedAsync(int pageNumber, int pageSize)
+        {
+            var totalCount = await _userManager.Users.CountAsync();
+
+            var users = await _userManager.Users
+                .Include(u => u.Tenant)
+                .OrderBy(u => u.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var result = new List<UserListDto>();
+
+            foreach (var user in users)
+            {
+                var roles = await _userManager.GetRolesAsync(user);
+                result.Add(new UserListDto
+                {
+                    Id = user.Id,
+                    Identifier = user.Identifier,
+                    Email = user.Email!,
+                    FirstName = user.FirstName ?? string.Empty,
+                    LastName = user.LastName ?? string.Empty,
+                    FullName = user.FullName,
+                    IsActive = user.IsActive,
+                    CreatedAt = user.CreatedAt,
+                    Roles = roles.ToList(),
+                    TenantIdentifier = user.Tenant?.Identificador,
+                    TenantName = user.Tenant?.Nome
+                });
+            }
+
+            return (result, totalCount);
+        }
+    }
+}

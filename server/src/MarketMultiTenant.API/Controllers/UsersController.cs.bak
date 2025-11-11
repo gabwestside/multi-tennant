@@ -1,0 +1,290 @@
+using MarketMultiTenant.API.Mappers;
+using MarketMultiTenant.API.Models.Users;
+using MarketMultiTenant.Application.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace MarketMultiTenant.API.Controllers
+{
+    [Route("api/users")]
+    [Authorize(Roles = "Admin")]
+    public class UsersController : BaseApiController
+    {
+        private readonly IUserManagementService _userManagementService;
+        private readonly ILogger<UsersController> _logger;
+
+        public UsersController(IUserManagementService userManagementService, ILogger<UsersController> logger)
+        {
+            _userManagementService = userManagementService;
+            _logger = logger;
+        }
+
+        /// <summary>
+        /// Lista todos os usuários (apenas Admin)
+        /// </summary>
+        [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<UserResponse>), 200)]
+        public async Task<IActionResult> GetAllUsers()
+        {
+            try
+            {
+                _logger.LogInformation("Iniciando busca de todos os usuários.");
+                var users = await _userManagementService.GetAllUsersAsync();
+                var response = users.ToApiResponse();
+                _logger.LogInformation("Usuários obtidos com sucesso. Total: {Count}", response.Count());
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro interno ao obter usuários.");
+                return BadRequest(new { error = "Ocorreu um erro interno." });
+            }
+        }
+
+        /// <summary>
+        /// Obtém um usuário por ID (apenas Admin)
+        /// </summary>
+        [HttpGet("{id}")]
+        [ProducesResponseType(typeof(UserResponse), 200)]
+        [ProducesResponseType(404)]
+        public async Task<IActionResult> GetUserById(Guid id)
+        {
+            try
+            {
+                _logger.LogInformation("Buscando usuário por ID: {Id}", id);
+                var user = await _userManagementService.GetUserByIdentifierAsync(id);
+
+                if (user == null)
+                    return NotFound(new { error = "Usuário não encontrado" });
+
+                var response = user.ToApiResponse();
+                _logger.LogInformation("Usuário encontrado: {Id}", id);
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro interno ao buscar usuário: {Id}", id);
+                return BadRequest(new { error = "Ocorreu um erro interno." });
+            }
+        }
+
+        /// <summary>
+        /// Lista usuários por tenant (apenas Admin)
+        /// </summary>
+        [HttpGet("tenant/{tenant}")]
+        [ProducesResponseType(typeof(IEnumerable<UserResponse>), 200)]
+        public async Task<IActionResult> GetUsersByTenant(string tenant)
+        {
+            try
+            {
+                _logger.LogInformation("Buscando usuários por tenant: {Tenant}", tenant);
+                var users = await _userManagementService.GetUsersByTenantAsync(tenant);
+                var response = users.ToApiResponse();
+                _logger.LogInformation("Usuários do tenant obtidos: {Tenant}", tenant);
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro interno ao buscar usuários por tenant: {Tenant}", tenant);
+                return BadRequest(new { error = "Ocorreu um erro interno." });
+            }
+        }
+
+        /// <summary>
+        /// Lista usuários paginados (apenas Admin)
+        /// </summary>
+        [HttpGet("paged")]
+        [ProducesResponseType(typeof(PagedUsersResponse), 200)]
+        public async Task<IActionResult> GetPaged([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
+        {
+            try
+            {
+                _logger.LogInformation("Iniciando busca paginada de usuários. Página: {Page}, Tamanho: {Size}", pageNumber, pageSize);
+                if (pageNumber < 1) pageNumber = 1;
+                if (pageSize < 1) pageSize = 10;
+                if (pageSize > 100) pageSize = 100;
+
+                var result = await _userManagementService.GetPagedAsync(pageNumber, pageSize);
+                var response = result.ToApiResponse(pageNumber, pageSize);
+                _logger.LogInformation("Usuários paginados obtidos com sucesso.");
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro interno ao obter usuários paginados.");
+                return BadRequest(new { error = "Ocorreu um erro interno." });
+            }
+        }
+
+        /// <summary>
+        /// Cria um novo usuário (apenas Admin)
+        /// </summary>
+        [HttpPost]
+        [ProducesResponseType(typeof(UserResponse), 201)]
+        [ProducesResponseType(400)]
+        public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request)
+        {
+            try
+            {
+                _logger.LogInformation("Criando usuário: {Email}", request.Email);
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var user = await _userManagementService.CreateUserAsync(request.ToDto());
+
+                if (user == null)
+                    return BadRequest(new { error = "Falha ao criar usuário. Verifique os dados informados." });
+
+                var response = user.ToApiResponse();
+                _logger.LogInformation("Usuário criado: {Id}", response.Id);
+                return CreatedAtAction(nameof(GetUserById), new { id = response.Id }, response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro interno ao criar usuário: {Email}", request.Email);
+                return BadRequest(new { error = "Ocorreu um erro interno." });
+            }
+        }
+
+        /// <summary>
+        /// Atribui uma role a um usuário (apenas Admin)
+        /// </summary>
+        [HttpPost("assign-role")]
+        [ProducesResponseType(200)]
+        [ProducesResponseType(400)]
+        public async Task<IActionResult> AssignRole([FromBody] AssignRoleRequest request)
+        {
+            try
+            {
+                _logger.LogInformation("Atribuindo role a usuário: {UserId}, Role: {RoleName}", request.UserId, request.RoleName);
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var success = await _userManagementService.AssignRoleToUserAsync(request.ToDto());
+
+                if (!success)
+                    return BadRequest(new { error = "Falha ao atribuir role. Verifique os dados informados." });
+
+                _logger.LogInformation("Role atribuída com sucesso.");
+                return Ok(new { message = "Role atribuída com sucesso" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro interno ao atribuir role.");
+                return BadRequest(new { error = "Ocorreu um erro interno." });
+            }
+        }
+
+        /// <summary>
+        /// Remove uma role de um usuário (apenas Admin)
+        /// </summary>
+        [HttpPost("remove-role")]
+        [ProducesResponseType(200)]
+        [ProducesResponseType(400)]
+        public async Task<IActionResult> RemoveRole([FromBody] RemoveRoleRequest request)
+        {
+            try
+            {
+                _logger.LogInformation("Removendo role de usuário: {UserId}, Role: {RoleName}", request.UserId, request.RoleName);
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var success = await _userManagementService.RemoveRoleFromUserAsync(request.ToDto());
+
+                if (!success)
+                    return BadRequest(new { error = "Falha ao remover role. Verifique os dados informados." });
+
+                _logger.LogInformation("Role removida com sucesso.");
+                return Ok(new { message = "Role removida com sucesso" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro interno ao remover role.");
+                return BadRequest(new { error = "Ocorreu um erro interno." });
+            }
+        }
+
+        /// <summary>
+        /// Atualiza um usuário (apenas Admin)
+        /// </summary>
+        [HttpPut("{id}")]
+        [ProducesResponseType(typeof(UserResponse), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(404)]
+        public async Task<IActionResult> UpdateUser(long id, [FromBody] UpdateUserRequest request)
+        {
+            try
+            {
+                _logger.LogInformation("Atualizando usuário: {Id}", id);
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var user = await _userManagementService.UpdateUserAsync(id, request.ToDto());
+
+                if (user == null)
+                    return NotFound(new { error = "Usuário não encontrado ou falha na atualização" });
+
+                var response = user.ToApiResponse();
+                _logger.LogInformation("Usuário atualizado: {Id}", id);
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro interno ao atualizar usuário: {Id}", id);
+                return BadRequest(new { error = "Ocorreu um erro interno." });
+            }
+        }
+
+        /// <summary>
+        /// Ativa um usuário (apenas Admin)
+        /// </summary>
+        [HttpPatch("{id}/activate")]
+        [ProducesResponseType(200)]
+        [ProducesResponseType(404)]
+        public async Task<IActionResult> ActivateUser(long id)
+        {
+            try
+            {
+                _logger.LogInformation("Ativando usuário: {Id}", id);
+                var success = await _userManagementService.ActivateUserAsync(id);
+
+                if (!success)
+                    return NotFound(new { error = "Usuário não encontrado" });
+
+                _logger.LogInformation("Usuário ativado: {Id}", id);
+                return Ok(new { message = "Usuário ativado com sucesso" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro interno ao ativar usuário: {Id}", id);
+                return BadRequest(new { error = "Ocorreu um erro interno." });
+            }
+        }
+
+        /// <summary>
+        /// Desativa um usuário (apenas Admin)
+        /// </summary>
+        [HttpPatch("{id}/deactivate")]
+        [ProducesResponseType(200)]
+        [ProducesResponseType(404)]
+        public async Task<IActionResult> DeactivateUser(long id)
+        {
+            try
+            {
+                _logger.LogInformation("Desativando usuário: {Id}", id);
+                var success = await _userManagementService.DeactivateUserAsync(id);
+
+                if (!success)
+                    return NotFound(new { error = "Usuário não encontrado" });
+
+                _logger.LogInformation("Usuário desativado: {Id}", id);
+                return Ok(new { message = "Usuário desativado com sucesso" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro interno ao desativar usuário: {Id}", id);
+                return BadRequest(new { error = "Ocorreu um erro interno." });
+            }
+        }
+    }
+}

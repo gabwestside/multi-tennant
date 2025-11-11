@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Supermercado - MultiTenant</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Auth Container -->
+    <div id="authContainer" class="auth-container">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <i class="bi bi-cart-check-fill"></i>
+                <h1>SuperMarket System</h1>
+                <p>Sistema de Gerenciamento MultiTenant</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="loginEmail" required placeholder="seu@email.com">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Senha</label>
+                    <input type="password" class="form-control" id="loginPassword" required placeholder="••••••••">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Tenant (opcional)</label>
+                    <input type="text" class="form-control" id="loginTenant" placeholder="identificador-tenant">
+                </div>
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="rememberMe">
+                    <label class="form-check-label" for="rememberMe">Lembrar-me</label>
+                </div>
+                <button type="submit" class="btn btn-gradient w-100 mb-3">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Entrar
+                </button>
+                <div class="text-center">
+                    <a href="#" id="showRegister" class="text-decoration-none">Criar nova conta</a>
+                </div>
+            </form>
+
+            <!-- Register Form (Hidden) -->
+            <form id="registerForm" style="display: none;">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Nome</label>
+                        <input type="text" class="form-control" id="registerFirstName" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Sobrenome</label>
+                        <input type="text" class="form-control" id="registerLastName" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="registerEmail" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Senha</label>
+                    <input type="password" class="form-control" id="registerPassword" required minlength="6">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Confirmar Senha</label>
+                    <input type="password" class="form-control" id="registerConfirmPassword" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Tenant</label>
+                    <input type="text" class="form-control" id="registerTenant" placeholder="identificador-tenant">
+                </div>
+                <button type="submit" class="btn btn-gradient w-100 mb-3">
+                    <i class="bi bi-person-plus me-2"></i>Registrar
+                </button>
+                <div class="text-center">
+                    <a href="#" id="showLogin" class="text-decoration-none">Já tenho uma conta</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div id="mainContainer" class="main-container">
+        <div class="row g-0">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 sidebar">
+                <div class="sidebar-header">
+                    <i class="bi bi-cart-check-fill fs-3 mb-2"></i>
+                    <h3>SuperMarket</h3>
+                </div>
+                <ul class="sidebar-menu">
+                    <li><a href="#" class="menu-link active" data-section="dashboard"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+                    <li><a href="#" class="menu-link" data-section="produtos"><i class="bi bi-box-seam"></i> Produtos</a></li>
+                    <li><a href="#" class="menu-link" data-section="clientes"><i class="bi bi-people"></i> Clientes</a></li>
+                    <li><a href="#" class="menu-link" data-section="pedidos"><i class="bi bi-cart"></i> Pedidos</a></li>
+                    <li><a href="#" class="menu-link" data-section="tenants"><i class="bi bi-building"></i> Tenants</a></li>
+                    <li><a href="#" class="menu-link" data-section="usuarios"><i class="bi bi-person-badge"></i> Usuários</a></li>
+                    <li><a href="#" id="logoutBtn"><i class="bi bi-box-arrow-right"></i> Sair</a></li>
+                </ul>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-9 col-lg-10">
+                <!-- Top Navbar -->
+                <div class="navbar-top">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">Bem-vindo ao Sistema</h5>
+                        </div>
+                        <div class="user-info">
+                            <select class="form-select form-select-sm" id="tenantSelector" style="max-width: 200px;">
+                                <option value="">Selecione o Tenant</option>
+                            </select>
+                            <div class="user-avatar" id="userAvatar">U</div>
+                            <div>
+                                <div class="fw-bold" id="userName">Usuário</div>
+                                <small class="text-muted" id="userEmail">email@exemplo.com</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content Area -->
+                <div class="content-area">
+                    <!-- Dashboard Section -->
+                    <div id="dashboardSection" class="content-section">
+                        <div class="content-header">
+                            <h2>Dashboard</h2>
+                            <p>Visão geral do sistema</p>
+                        </div>
+
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <div class="stats-icon blue"><i class="bi bi-box-seam"></i></div>
+                                    <div class="stats-value" id="totalProdutos">0</div>
+                                    <div class="stats-label">Total de Produtos</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <div class="stats-icon green"><i class="bi bi-people"></i></div>
+                                    <div class="stats-value" id="totalClientes">0</div>
+                                    <div class="stats-label">Total de Clientes</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <div class="stats-icon orange"><i class="bi bi-cart"></i></div>
+                                    <div class="stats-value" id="totalPedidos">0</div>
+                                    <div class="stats-label">Total de Pedidos</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <div class="stats-icon red"><i class="bi bi-building"></i></div>
+                                    <div class="stats-value" id="totalTenants">0</div>
+                                    <div class="stats-label">Total de Tenants</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Produtos Section -->
+                    <div id="produtosSection" class="content-section" style="display: none;">
+                        <div class="content-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h2>Produtos</h2>
+                                    <p>Gerencie o catálogo de produtos</p>
+                                </div>
+                                <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#produtoModal">
+                                    <i class="bi bi-plus-lg me-2"></i>Novo Produto
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="data-card">
+                            <div class="data-card-header">
+                                <h3>Lista de Produtos</h3>
+                                <div class="search-bar">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" class="form-control" id="searchProduto" placeholder="Buscar produto...">
+                                </div>
+                            </div>
+                            <div class="loading-spinner" id="loadingProdutos">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Nome</th>
+                                            <th>Categoria</th>
+                                            <th>Preço</th>
+                                            <th>Estoque</th>
+                                            <th>Data Criação</th>
+                                            <th class="text-center">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="produtosTableBody">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted">Selecione um tenant para visualizar os produtos</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="produtosPageSize" class="form-label mb-0">Itens por página:</label>
+                                    <select class="form-select form-select-sm" id="produtosPageSize" style="width: auto;">
+                                        <option value="1" selected>1</option>
+                                        <option value="5">5</option>
+                                        <option value="10">10</option>
+                                        <option value="15">15</option>
+                                        <option value="20">20</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div></div>
+                            </div>
+                            <nav id="produtosPagination"></nav>
+                        </div>
+                    </div>
+
+                    <!-- Clientes Section -->
+                    <div id="clientesSection" class="content-section" style="display: none;">
+                        <div class="content-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h2>Clientes</h2>
+                                    <p>Gerencie seus clientes</p>
+                                </div>
+                                <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#clienteModal">
+                                    <i class="bi bi-plus-lg me-2"></i>Novo Cliente
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="data-card">
+                            <div class="data-card-header">
+                                <h3>Lista de Clientes</h3>
+                                <div class="search-bar">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" class="form-control" id="searchCliente" placeholder="Buscar cliente...">
+                                </div>
+                            </div>
+                            <div class="loading-spinner" id="loadingClientes">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Nome</th>
+                                            <th>Email</th>
+                                            <th>CPF</th>
+                                            <th>Telefone</th>
+                                            <th class="text-center">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="clientesTableBody">
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">Selecione um tenant para visualizar os clientes</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="clientesPageSize" class="form-label mb-0">Itens por página:</label>
+                                    <select class="form-select form-select-sm" id="clientesPageSize" style="width: auto;">
+                                        <option value="1" selected>1</option>
+                                        <option value="5">5</option>
+                                        <option value="10">10</option>
+                                        <option value="15">15</option>
+                                        <option value="20">20</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div></div>
+                            </div>
+                            <nav id="clientesPagination"></nav>
+                        </div>
+                    </div>
+
+                    <!-- Pedidos Section -->
+                    <div id="pedidosSection" class="content-section" style="display: none;">
+                        <div class="content-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h2>Pedidos</h2>
+                                    <p>Gerencie os pedidos</p>
+                                </div>
+                                <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#pedidoModal">
+                                    <i class="bi bi-plus-lg me-2"></i>Novo Pedido
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="data-card">
+                            <div class="data-card-header">
+                                <h3>Lista de Pedidos</h3>
+                                <div class="search-bar">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" class="form-control" id="searchPedido" placeholder="Buscar pedido...">
+                                </div>
+                            </div>
+                            <div class="loading-spinner" id="loadingPedidos">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Cliente</th>
+                                            <th>Data</th>
+                                            <th>Total</th>
+                                            <th>Status</th>
+                                            <th class="text-center">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pedidosTableBody">
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">Selecione um tenant para visualizar os pedidos</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="pedidosPageSize" class="form-label mb-0">Itens por página:</label>
+                                    <select class="form-select form-select-sm" id="pedidosPageSize" style="width: auto;">
+                                        <option value="1" selected>1</option>
+                                        <option value="5">5</option>
+                                        <option value="10">10</option>
+                                        <option value="15">15</option>
+                                        <option value="20">20</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div></div>
+                            </div>
+                            <nav id="pedidosPagination"></nav>
+                        </div>
+                    </div>
+
+                    <!-- Tenants Section -->
+                    <div id="tenantsSection" class="content-section" style="display: none;">
+                        <div class="content-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h2>Tenants</h2>
+                                    <p>Gerencie os tenants do sistema</p>
+                                </div>
+                                <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#tenantModal">
+                                    <i class="bi bi-plus-lg me-2"></i>Novo Tenant
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="data-card">
+                            <div class="data-card-header">
+                                <h3>Lista de Tenants</h3>
+                                <div class="search-bar">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" class="form-control" id="searchTenant" placeholder="Buscar tenant...">
+                                </div>
+                            </div>
+                            <div class="loading-spinner" id="loadingTenants">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Identificador</th>
+                                            <th>Nome</th>
+                                            <th>Schema</th>
+                                            <th>Status</th>
+                                            <th>Data Criação</th>
+                                            <th class="text-center">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tenantsTableBody">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted">Carregando tenants...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="tenantsPageSize" class="form-label mb-0">Itens por página:</label>
+                                    <select class="form-select form-select-sm" id="tenantsPageSize" style="width: auto;">
+                                        <option value="1" selected>1</option>
+                                        <option value="5">5</option>
+                                        <option value="10">10</option>
+                                        <option value="15">15</option>
+                                        <option value="20">20</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div></div>
+                            </div>
+                            <nav id="tenantsPagination"></nav>
+                        </div>
+                    </div>
+
+                    <!-- Usuários Section -->
+                    <div id="usuariosSection" class="content-section" style="display: none;">
+                        <div class="content-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h2>Usuários</h2>
+                                    <p>Gerencie os usuários do sistema</p>
+                                </div>
+                                <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#usuarioModal">
+                                    <i class="bi bi-plus-lg me-2"></i>Novo Usuário
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="data-card">
+                            <div class="data-card-header">
+                                <h3>Lista de Usuários</h3>
+                                <div class="search-bar">
+                                    <i class="bi bi-search"></i>
+                                    <input type="text" class="form-control" id="searchUsuario" placeholder="Buscar usuário...">
+                                </div>
+                            </div>
+                            <div class="loading-spinner" id="loadingUsuarios">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Nome Completo</th>
+                                            <th>Email</th>
+                                            <th>Tenant</th>
+                                            <th>Roles</th>
+                                            <th>Status</th>
+                                            <th class="text-center">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="usuariosTableBody">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted">Carregando usuários...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="usuariosPageSize" class="form-label mb-0">Itens por página:</label>
+                                    <select class="form-select form-select-sm" id="usuariosPageSize" style="width: auto;">
+                                        <option value="1" selected>1</option>
+                                        <option value="5">5</option>
+                                        <option value="10">10</option>
+                                        <option value="15">15</option>
+                                        <option value="20">20</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div></div>
+                            </div>
+                            <nav id="usuariosPagination"></nav>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Modal Produto -->
+    <div class="modal fade" id="produtoModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-box-seam me-2"></i>Adicionar Produto</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="produtoForm">
+                        <input type="hidden" id="produtoId">
+                        <div class="mb-3">
+                            <label class="form-label">Nome</label>
+                            <input type="text" class="form-control" id="produtoNome" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Descrição</label>
+                            <textarea class="form-control" id="produtoDescricao" rows="3" required></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Preço</label>
+                                <input type="number" class="form-control" id="produtoPreco" step="0.01" min="0.01" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Estoque</label>
+                                <input type="number" class="form-control" id="produtoEstoque" min="0" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Categoria</label>
+                            <input type="text" class="form-control" id="produtoCategoria" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-gradient" id="saveProdutoBtn">Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cliente -->
+    <div class="modal fade" id="clienteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-person-plus me-2"></i>Adicionar Cliente</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="clienteForm">
+                        <input type="hidden" id="clienteId">
+                        <div class="mb-3">
+                            <label class="form-label">Nome</label>
+                            <input type="text" class="form-control" id="clienteNome" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="clienteEmail" required>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">CPF</label>
+                                <input type="text" class="form-control" id="clienteCpf" required placeholder="000.000.000-00">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Telefone</label>
+                                <input type="text" class="form-control" id="clienteTelefone" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Endereço</label>
+                            <textarea class="form-control" id="clienteEndereco" rows="2" required></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-gradient" id="saveClienteBtn">Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pedido -->
+    <div class="modal fade" id="pedidoModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-cart-plus me-2"></i>Novo Pedido</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="pedidoForm">
+                        <div class="mb-3">
+                            <label class="form-label">Cliente</label>
+                            <select class="form-select" id="pedidoCliente" required>
+                                <option value="">Selecione um cliente</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Produtos</label>
+                            <div id="pedidoItens">
+                                <div class="row mb-2 pedido-item">
+                                    <div class="col-md-8">
+                                        <select class="form-select produto-select" required>
+                                            <option value="">Selecione um produto</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="number" class="form-control quantidade-input" placeholder="Qtd" min="1" required>
+                                    </div>
+                                    <div class="col-md-1">
+                                        <button type="button" class="btn btn-danger remove-item-btn" style="display: none;">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="addItemBtn">
+                                <i class="bi bi-plus-lg me-2"></i>Adicionar Item
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-gradient" id="savePedidoBtn">Criar Pedido</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tenant -->
+    <div class="modal fade" id="tenantModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-building me-2"></i>Novo Tenant</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="tenantForm">
+                        <div class="mb-3">
+                            <label class="form-label">Identificador</label>
+                            <input type="text" class="form-control" id="tenantIdentificador" required placeholder="ex: empresa-abc">
+                            <small class="text-muted">Use apenas letras minúsculas, números e hífen</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Nome</label>
+                            <input type="text" class="form-control" id="tenantNome" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-gradient" id="saveTenantBtn">Criar Tenant</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Usuário -->
+    <div class="modal fade" id="usuarioModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-person-plus me-2"></i>Novo Usuário</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="usuarioForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Nome</label>
+                                <input type="text" class="form-control" id="usuarioFirstName" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Sobrenome</label>
+                                <input type="text" class="form-control" id="usuarioLastName" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="usuarioEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Senha</label>
+                            <input type="password" class="form-control" id="usuarioPassword" required minlength="6">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Tenant</label>
+                            <select class="form-select" id="usuarioTenant">
+                                <option value="">Selecione um tenant (opcional)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="usuarioAtivo" checked>
+                            <label class="form-check-label" for="usuarioAtivo">Ativo</label>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-gradient" id="saveUsuarioBtn">Criar Usuário</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- jQuery -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <!-- Bootstrap JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Application Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/tenants.js"></script>
+    <script src="js/produtos.js"></script>
+    <script src="js/clientes.js"></script>
+    <script src="js/pedidos.js"></script>
+    <script src="js/usuarios.js"></script>
+    <script src="js/navigation.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36518.9
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+	ProjectSection(SolutionItems) = preProject
+		README.md = README.md
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MarketMultiTenant.API", "src\MarketMultiTenant.API\MarketMultiTenant.API.csproj", "{991E53EA-0C8D-E0EC-F89E-7E401C4F80C3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MarketMultiTenant.Application", "src\MarketMultiTenant.Application\MarketMultiTenant.Application.csproj", "{7AF5CC8A-9A81-BF61-F0FE-0C333A87D6D2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MarketMultiTenant.Domain", "src\MarketMultiTenant.Domain\MarketMultiTenant.Domain.csproj", "{63A169BE-983B-E3F7-A743-8CCA6442557E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MarketMultiTenant.Infrastructure", "src\MarketMultiTenant.Infrastructure\MarketMultiTenant.Infrastructure.csproj", "{5607E6EA-038A-24A4-1EC3-5CA2373EF24C}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Itens de Solução", "Itens de Solução", "{380A7511-A354-6D7A-0CC0-8FA1F1BA7B6C}"
+	ProjectSection(SolutionItems) = preProject
+		README.md = README.md
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MarketMultiTenant.Console", "src\MarketMultiTenant.Console\MarketMultiTenant.Console.csproj", "{80C1B4DF-9C19-946A-2DE1-EF759D8FD3E9}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{991E53EA-0C8D-E0EC-F89E-7E401C4F80C3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{991E53EA-0C8D-E0EC-F89E-7E401C4F80C3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{991E53EA-0C8D-E0EC-F89E-7E401C4F80C3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{991E53EA-0C8D-E0EC-F89E-7E401C4F80C3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7AF5CC8A-9A81-BF61-F0FE-0C333A87D6D2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7AF5CC8A-9A81-BF61-F0FE-0C333A87D6D2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7AF5CC8A-9A81-BF61-F0FE-0C333A87D6D2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7AF5CC8A-9A81-BF61-F0FE-0C333A87D6D2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{63A169BE-983B-E3F7-A743-8CCA6442557E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{63A169BE-983B-E3F7-A743-8CCA6442557E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{63A169BE-983B-E3F7-A743-8CCA6442557E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{63A169BE-983B-E3F7-A743-8CCA6442557E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5607E6EA-038A-24A4-1EC3-5CA2373EF24C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5607E6EA-038A-24A4-1EC3-5CA2373EF24C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5607E6EA-038A-24A4-1EC3-5CA2373EF24C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5607E6EA-038A-24A4-1EC3-5CA2373EF24C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{80C1B4DF-9C19-946A-2DE1-EF759D8FD3E9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{80C1B4DF-9C19-946A-2DE1-EF759D8FD3E9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{80C1B4DF-9C19-946A-2DE1-EF759D8FD3E9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{80C1B4DF-9C19-946A-2DE1-EF759D8FD3E9}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{991E53EA-0C8D-E0EC-F89E-7E401C4F80C3} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{7AF5CC8A-9A81-BF61-F0FE-0C333A87D6D2} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{63A169BE-983B-E3F7-A743-8CCA6442557E} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{5607E6EA-038A-24A4-1EC3-5CA2373EF24C} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{80C1B4DF-9C19-946A-2DE1-EF759D8FD3E9} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {DB113CEC-49DD-4A00-95C4-68E2504F96C7}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,389 @@
+using MarketMultiTenant.Application.DTOs.Auth;
+using MarketMultiTenant.Domain.Entities;
+using MarketMultiTenant.Domain.Repositories;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+
+namespace MarketMultiTenant.Application.Services
+{
+    /// <summary>
+    /// OBSOLETO: Use AuthServiceMultiTenant para suporte completo a multi-tenancy com senhas independentes por tenant.
+    /// Este serviço está mantido apenas para compatibilidade temporária.
+    /// </summary>
+    [Obsolete("Use AuthServiceMultiTenant para suporte completo a multi-tenancy")]
+    public class AuthService : IAuthService
+    {
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly IConfiguration _configuration;
+        private readonly ITenantRepository _tenantRepository;
+
+        public AuthService(
+            UserManager<ApplicationUser> userManager,
+            SignInManager<ApplicationUser> signInManager,
+            IConfiguration configuration,
+            ITenantRepository tenantRepository)
+        {
+            _userManager = userManager;
+            _signInManager = signInManager;
+            _configuration = configuration;
+            _tenantRepository = tenantRepository;
+        }
+
+        public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request)
+        {
+            try
+            {
+                // Validar se as senhas coincidem
+                if (request.Password != request.ConfirmPassword)
+                {
+                    return new AuthResponseDto
+                    {
+                        Success = false,
+                        Message = "As senhas não coincidem."
+                    };
+                }
+
+                // Verificar se o email já existe
+                var existingUser = await _userManager.FindByEmailAsync(request.Email);
+                if (existingUser != null)
+                {
+                    return new AuthResponseDto
+                    {
+                        Success = false,
+                        Message = "Este email já está cadastrado."
+                    };
+                }
+
+                // Buscar tenant se especificado
+                Tenant? tenant = null;
+                if (!string.IsNullOrEmpty(request.TenantIdentifier))
+                {
+                    if (!Guid.TryParse(request.TenantIdentifier, out var tenantGuid))
+                    {
+                        return new AuthResponseDto
+                        {
+                            Success = false,
+                            Message = "Identificador do tenant inválido."
+                        };
+                    }
+
+                    tenant = await _tenantRepository.GetByIdentifierAsync(tenantGuid);
+                    if (tenant == null)
+                    {
+                        return new AuthResponseDto
+                        {
+                            Success = false,
+                            Message = "Tenant não encontrado."
+                        };
+                    }
+                }
+
+                // Criar novo usuário
+                var user = new ApplicationUser
+                {
+                    UserName = request.Email,
+                    Email = request.Email,
+                    FirstName = request.FirstName,
+                    LastName = request.LastName,
+                    TenantId = tenant?.Id,
+                    Identifier = Guid.NewGuid()
+                };
+
+                var result = await _userManager.CreateAsync(user, request.Password);
+
+                if (!result.Succeeded)
+                {
+                    return new AuthResponseDto
+                    {
+                        Success = false,
+                        Message = string.Join(", ", result.Errors.Select(e => e.Description))
+                    };
+                }
+
+                // Atribuir role padrão (Customer)
+                await _userManager.AddToRoleAsync(user, "Customer");
+
+                // Fazer login automático
+                await _signInManager.SignInAsync(user, isPersistent: false);
+
+                // Gerar token JWT
+                var token = await GenerateJwtTokenAsync(user);
+
+                return new AuthResponseDto
+                {
+                    Success = true,
+                    Message = "Usuário registrado com sucesso.",
+                    User = await GetUserInfoAsync(user),
+                    Token = token,
+                    ExpiresAt = DateTime.UtcNow.AddHours(24) // Token válido por 24 horas
+                };
+            }
+            catch (Exception ex)
+            {
+                return new AuthResponseDto
+                {
+                    Success = false,
+                    Message = $"Erro interno: {ex.Message}"
+                };
+            }
+        }
+
+        public async Task<AuthResponseDto> LoginAsync(LoginRequestDto request)
+        {
+            try
+            {
+                var user = await _userManager.FindByEmailAsync(request.Email);
+
+                if (user == null || !user.IsActive)
+                {
+                    return new AuthResponseDto
+                    {
+                        Success = false,
+                        Message = "Email ou senha inválidos."
+                    };
+                }
+
+                var result = await _signInManager.PasswordSignInAsync(
+                    user.UserName!,
+                    request.Password,
+                    request.RememberMe,
+                    lockoutOnFailure: false);
+
+                if (!result.Succeeded)
+                {
+                    return new AuthResponseDto
+                    {
+                        Success = false,
+                        Message = "Email ou senha inválidos."
+                    };
+                }
+
+                Tenant? tenant = await _tenantRepository.GetByIdAsync((long)user.TenantId!, default);
+
+                if (tenant == null || !tenant.Ativo)
+                {
+                    return new AuthResponseDto
+                    {
+                        Success = false,
+                        Message = "Tenant não existe"
+                    };
+                }
+
+                // Gerar token JWT
+                var token = await GenerateJwtTokenAsync(user, tenant!.Identificador);
+
+                return new AuthResponseDto
+                {
+                    Success = true,
+                    Message = "Login realizado com sucesso.",
+                    User = await GetUserInfoAsync(user),
+                    Token = token,
+                    ExpiresAt = DateTime.UtcNow.AddHours(24)
+                };
+            }
+            catch (Exception ex)
+            {
+                return new AuthResponseDto
+                {
+                    Success = false,
+                    Message = $"Erro interno: {ex.Message}"
+                };
+            }
+        }
+
+        public async Task<AuthResponseDto> GetCurrentUserAsync(Guid userId)
+        {
+            try
+            {
+                var user = await _userManager.Users.FirstOrDefaultAsync(u => u.Identifier == userId);
+
+                if (user == null || !user.IsActive)
+                {
+                    return new AuthResponseDto
+                    {
+                        Success = false,
+                        Message = "Usuário não encontrado."
+                    };
+                }
+
+                return new AuthResponseDto
+                {
+                    Success = true,
+                    User = await GetUserInfoAsync(user)
+                };
+            }
+            catch (Exception ex)
+            {
+                return new AuthResponseDto
+                {
+                    Success = false,
+                    Message = $"Erro interno: {ex.Message}"
+                };
+            }
+        }
+
+        public async Task<bool> ChangePasswordAsync(Guid userId, ChangePasswordRequestDto request)
+        {
+            try
+            {
+                var user = await _userManager.Users.FirstOrDefaultAsync(u => u.Identifier == userId);
+
+                if (user == null || !user.IsActive)
+                    return false;
+
+                if (request.NewPassword != request.ConfirmNewPassword)
+                    return false;
+
+                var result = await _userManager.ChangePasswordAsync(
+                    user,
+                    request.CurrentPassword,
+                    request.NewPassword);
+
+                return result.Succeeded;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public async Task<bool> ForgotPasswordAsync(ForgotPasswordRequestDto request)
+        {
+            try
+            {
+                var user = await _userManager.FindByEmailAsync(request.Email);
+
+                if (user == null || !user.IsActive)
+                    return false;
+
+                // Em um cenário real, você enviaria um email com o token
+                // Por enquanto, apenas retornamos true se o usuário existir
+                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+
+                // TODO: Enviar email com o token
+                // await _emailService.SendPasswordResetEmailAsync(user.Email, token);
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public async Task<bool> ResetPasswordAsync(ResetPasswordRequestDto request)
+        {
+            try
+            {
+                var user = await _userManager.FindByEmailAsync(request.Email);
+
+                if (user == null || !user.IsActive)
+                    return false;
+
+                if (request.NewPassword != request.ConfirmNewPassword)
+                    return false;
+
+                var result = await _userManager.ResetPasswordAsync(
+                    user,
+                    request.Token,
+                    request.NewPassword);
+
+                return result.Succeeded;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public async Task LogoutAsync()
+        {
+            await _signInManager.SignOutAsync();
+        }
+
+        private async Task<string> GenerateJwtTokenAsync(ApplicationUser user, string? tenantIdentifier = null)
+        {
+            var claims = new List<Claim>
+            {
+                new Claim(JwtRegisteredClaimNames.Sub, user.Identifier.ToString()),
+                new Claim(JwtRegisteredClaimNames.Email, user.Email!),
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            };
+
+            // Adicionar roles do usuário
+            var roles = await _userManager.GetRolesAsync(user);
+
+            foreach (var role in roles)
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
+
+            // Adicionar tenant se especificado no login ou se usuário tiver tenant associado
+            string? tenantIdClaim = null;
+            if (!string.IsNullOrEmpty(tenantIdentifier))
+            {
+                // Buscar tenant pelo identificador (string)
+                var tenant = await _tenantRepository.GetByIdentificadorAsync(tenantIdentifier);
+                if (tenant != null)
+                {
+                    tenantIdClaim = tenant.Identificador; // Salvar o identificador, não o ID
+                }
+            }
+            else if (user.TenantId.HasValue)
+            {
+                // Usar tenant associado ao usuário - buscar pelo ID e pegar o identificador
+                var tenant = await _tenantRepository.GetByIdAsync(user.TenantId.Value);
+                if (tenant != null)
+                {
+                    tenantIdClaim = tenant.Identificador;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(tenantIdClaim))
+            {
+                claims.Add(new Claim("tenantId", tenantIdClaim));
+            }
+
+            var key = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(_configuration["Jwt:Key"] ?? "default-secret-key-for-development-only"));
+
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var token = new JwtSecurityToken(
+                issuer: _configuration["Jwt:Issuer"] ?? "MarketMultiTenant",
+                audience: _configuration["Jwt:Audience"] ?? "MarketMultiTenant",
+                claims: claims,
+                expires: DateTime.UtcNow.AddHours(24),
+                signingCredentials: creds);
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        private async Task<UserInfoDto> GetUserInfoAsync(ApplicationUser user)
+        {
+            var roles = await _userManager.GetRolesAsync(user);
+            var tenant = user.TenantId.HasValue ?
+                await _tenantRepository.GetByIdAsync(user.TenantId.Value) : null;
+
+            return new UserInfoDto
+            {
+                Id = user.Id,
+                Identifier = user.Identifier,
+                Email = user.Email!,
+                FirstName = user.FirstName ?? string.Empty,
+                LastName = user.LastName ?? string.Empty,
+                FullName = user.FullName,
+                IsActive = user.IsActive,
+                CreatedAt = user.CreatedAt,
+                Roles = roles.ToList(),
+                TenantIdentifier = tenant?.Identificador
+            };
+        }
+    }
+}
